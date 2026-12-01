@@ -1,7 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import DitherImage from '../components/DitherImage'
 import { DISCLAIMER, Logo, Mark } from '../components/Layout'
 import { gsap, MOTION_OK, useGSAP } from '../lib/motion'
 
@@ -27,8 +26,6 @@ const SOURCES = [
   ['300+', 'FDA drug labels'],
   ['359', 'research reviews'],
 ]
-
-const ART_CREDIT = 'https://commons.wikimedia.org/wiki/File:Dresden,_Deutsches_Hygiene-Museum,_anatomisches_Modell,_Herz.jpg'
 
 function Cite({ n }: { n: number }) {
   return <sup className="ml-0.5 font-mono text-[10px] font-semibold text-accent">[{n}]</sup>
@@ -65,6 +62,7 @@ export default function Landing() {
         gsap
           .timeline({ defaults: { ease: 'power3.out' } })
           .from('.hero-line', { y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.08 })
+          .from('.hero-art', { y: 40, autoAlpha: 0, duration: 0.9 }, 0.15)
         gsap.utils.toArray<HTMLElement>('.reveal').forEach((el) => {
           gsap.from(el, {
             y: 24,
@@ -118,12 +116,14 @@ export default function Landing() {
               </Link>
             </div>
           </div>
-          <div className="mx-auto w-full max-w-[680px]">
-            <DitherImage
-              src="/art/heart-tone.jpg"
-              alt="Stippled illustration of an anatomical model of the human heart"
-              dot={2}
-              className="mx-auto"
+          <div className="hero-art mx-auto w-full max-w-[280px] sm:max-w-[380px] lg:max-w-[420px]">
+            <img
+              src="/art/heart-halftone.webp"
+              alt="Halftone illustration of a human heart"
+              width={587}
+              height={864}
+              fetchPriority="high"
+              className="block h-auto w-full"
             />
           </div>
         </section>
@@ -192,22 +192,6 @@ export default function Landing() {
           <Mark className="size-5" /> AskMedi
         </span>
         <span>Sources: MedlinePlus (NLM), openFDA, PubMed Central.</span>
-        <span>
-          Heart illustration from a photo by{' '}
-          <a className="underline underline-offset-2" href={ART_CREDIT} target="_blank" rel="noreferrer">
-            Dguendel
-          </a>
-          ,{' '}
-          <a
-            className="underline underline-offset-2"
-            href="https://creativecommons.org/licenses/by/4.0/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            CC BY 4.0
-          </a>
-          , stippled.
-        </span>
       </footer>
     </div>
   )
