@@ -41,11 +41,11 @@ export function Login() {
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-      <div className="mt-5 flex justify-between text-sm">
-        <Link to="/forgot" className="link">
+      <div className="mt-5 flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm">
+        <Link to="/forgot" className="link whitespace-nowrap">
           Forgot password?
         </Link>
-        <Link to="/register" className="link">
+        <Link to="/register" className="link whitespace-nowrap">
           Create an account
         </Link>
       </div>

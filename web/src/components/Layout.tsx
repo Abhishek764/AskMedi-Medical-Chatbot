@@ -94,12 +94,12 @@ export function CardPage({ title, subtitle, children }: { title: string; subtitl
         <div className="cp-logo mb-8 flex justify-center">
           <Logo />
         </div>
-        <section className="cp-card panel panel-lead rounded-3xl p-7 sm:p-8">
+        <section className="cp-card panel panel-lead rounded-md p-7 sm:p-8">
           <h1 className="font-display text-2xl font-extrabold tracking-tight">{title}</h1>
           {subtitle ? <p className="mt-1.5 text-sm text-muted">{subtitle}</p> : null}
           <div className="mt-6">{children}</div>
         </section>
-        <p className="mt-6 text-center text-xs leading-relaxed text-faint">{DISCLAIMER}</p>
+        <p className="mt-6 text-balance text-center text-sm leading-relaxed text-fg">{DISCLAIMER}</p>
       </div>
     </main>
   )
@@ -133,7 +133,7 @@ export function Field(props: {
 
 export function ErrorText({ error }: { error: string | null }) {
   return error ? (
-    <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm font-medium text-danger">
+    <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
       {error}
     </p>
   ) : null

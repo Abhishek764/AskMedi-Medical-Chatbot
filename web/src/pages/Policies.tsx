@@ -55,7 +55,7 @@ export default function Policies() {
       <TopProgress active={busy || policies === null} />
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         <section>
-          <h1 className="font-display text-2xl font-semibold tracking-tight">Policy comparison</h1>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">Policy comparison</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted">
             Compare what insurance policies exclude, clause by clause, with the page for every finding. Demo
             documents: the three FEMA Standard Flood Insurance Policy forms from the Code of Federal Regulations.
@@ -119,7 +119,7 @@ export default function Policies() {
                       <td className="border-b border-line py-2 pr-3 align-top">
                         {r.label}
                         {r.differs ? (
-                          <span className="ml-2 rounded-md bg-warn/20 px-1.5 font-mono text-[10px] uppercase text-fg">differs</span>
+                          <span className="ml-2 rounded-md bg-warn/20 px-1.5 text-xs font-semibold text-fg">Differs</span>
                         ) : null}
                       </td>
                       {table.policies.map((p) => {

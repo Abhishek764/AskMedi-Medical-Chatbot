@@ -16,6 +16,9 @@ import { CrisisCard, EmergencyCard, SafetyBanner } from './SafetyCards'
 import ShinyText from './reactbits/ShinyText'
 import { useEntrance } from '../lib/motion'
 
+/** A colour token's resolved value, for canvas-drawn text that cannot read CSS variables. */
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+
 /** One chat turn as the UI shows it, built from saved messages or live stream events. */
 export interface TurnModel {
   key: string
@@ -50,7 +53,7 @@ export function Turn({
   if (turn.role === 'user') {
     return (
       <div ref={ref} className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 font-medium text-accent-ink">
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-accent-ink">
           {turn.text}
         </p>
       </div>
@@ -103,8 +106,8 @@ export function Turn({
 function AnswerPending({ stage }: { stage?: string }) {
   return (
     <div aria-live="polite" className="space-y-2.5 py-0.5">
-      <p className="font-mono text-xs">
-        <ShinyText text={`${stage ?? 'Thinking'}…`} color="#4a5db3" shineColor="#0a47e0" speed={1.8} />
+      <p className="tabular-nums text-xs">
+        <ShinyText text={`${stage ?? 'Thinking'}…`} color={token('--color-faint')} shineColor={token('--color-accent')} speed={1.8} />
       </p>
       <Skeleton className="h-3 w-[92%]" />
       <Skeleton className="h-3 w-[78%]" />

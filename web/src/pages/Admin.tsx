@@ -56,7 +56,7 @@ export default function Admin() {
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         <section className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight">Dashboard</h1>
+            <h1 className="font-display text-2xl font-extrabold tracking-tight">Dashboard</h1>
             <p className="mt-1 text-sm text-muted">
               How the assistant behaves with real users. Counts only: no message text is shown.
             </p>
@@ -173,7 +173,7 @@ export default function Admin() {
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="panel rounded-2xl p-5">
-      <p className="text-xs font-medium text-muted">{label}</p>
+      <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums text-fg">{value}</p>
       {note ? <p className="mt-0.5 text-xs text-muted">{note}</p> : null}
     </div>
@@ -193,7 +193,7 @@ function Row({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex justify-between gap-4">
       <dt className="text-muted">{k}</dt>
-      <dd className="text-right font-medium text-fg">{v}</dd>
+      <dd className="text-right text-fg">{v}</dd>
     </div>
   )
 }
@@ -229,7 +229,7 @@ function BarChart({ points, unit }: { points: Point[]; unit: string }) {
           {ticks.map((t) => (
             <g key={t}>
               <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
-              <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize={11} fill="#2a46ad">
+              <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize={11} className="fill-muted">
                 {t}
               </text>
             </g>
@@ -241,10 +241,10 @@ function BarChart({ points, unit }: { points: Point[]; unit: string }) {
               <g key={p.key} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
                 <rect x={pad.l + i * slot} y={pad.t} width={slot} height={H - pad.t - pad.b} fill="transparent" />
                 {h > 0 ? (
-                  <path d={roundedTop(x, H - pad.b - h, bw, h, Math.min(4, bw / 2, h))} fill={hover === i ? '#0836b5' : '#0a47e0'} />
+                  <path d={roundedTop(x, H - pad.b - h, bw, h, Math.min(4, bw / 2, h))} className={hover === i ? 'fill-accent-strong' : 'fill-accent'} />
                 ) : null}
                 {i % every === 0 ? (
-                  <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize={11} fill="#2a46ad">
+                  <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize={11} className="fill-muted">
                     {p.key.slice(5)}
                   </text>
                 ) : null}

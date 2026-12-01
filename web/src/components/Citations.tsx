@@ -11,7 +11,7 @@ export function Citations({ items }: { items: Citation[] }) {
   if (items.length === 0) return null
   return (
     <div className="mt-4 border-t border-line pt-3">
-      <p className="eyebrow text-faint">Sources</p>
+      <p className="label text-faint">Sources</p>
       <ol className="mt-2 grid gap-1 text-xs">
         {items.map((c) => (
           <li
@@ -19,7 +19,7 @@ export function Citations({ items }: { items: Citation[] }) {
             id={`cite-${c.position}`}
             className="flex scroll-mt-24 gap-2.5 rounded-lg px-2 py-1.5 transition-colors target:bg-accent/10 hover:bg-fg/[0.04]"
           >
-            <span className="font-mono font-medium text-accent">[{c.position}]</span>
+            <span className="font-semibold tabular-nums text-accent">[{c.position}]</span>
             <span className="min-w-0 text-muted">
               {c.url ? (
                 <a
@@ -34,10 +34,7 @@ export function Citations({ items }: { items: Citation[] }) {
                 <span className="text-fg/90">{c.title}</span>
               )}
               {c.section ? <span> › {c.section}</span> : null}
-              <span className="font-mono text-[10px] uppercase tracking-wide text-faint">
-                {' '}
-                · {SOURCE_LABEL[c.source] ?? c.source}
-              </span>
+              <span className="block text-faint">{SOURCE_LABEL[c.source] ?? c.source}</span>
             </span>
           </li>
         ))}
@@ -58,7 +55,7 @@ export function WithMarkers({ text }: { text: string }) {
             key={i}
             href={`#cite-${m[1]}`}
             aria-label={`Source ${m[1]}`}
-            className="ml-0.5 rounded-md bg-accent/15 px-1 py-px align-super font-mono text-[10px] font-medium text-accent transition hover:bg-accent hover:text-accent-ink"
+            className="ml-0.5 rounded-md bg-accent/15 px-1 py-px align-super tabular-nums text-[10px] text-accent transition hover:bg-accent hover:text-accent-ink"
           >
             {m[1]}
           </a>

@@ -1,4 +1,3 @@
-import { ArrowRight } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import DitherImage from '../components/DitherImage'
@@ -11,7 +10,7 @@ const POINTS = [
     'MedlinePlus health topics, FDA drug labels and peer-reviewed research reviews. Nothing scraped from forums.',
   ],
   ['Every sentence is cited', 'Tap a number to see exactly which document and section a claim came from.'],
-  ['Says "I don\'t know"', 'When the sources don\'t cover your question, AskMedi tells you instead of guessing.'],
+  ['Says \u201cI don\u2019t know\u201d', 'When the sources don\u2019t cover your question, AskMedi tells you instead of guessing.'],
   ['Safety comes first', 'Emergency and crisis messages get helpline numbers straight away, not a chat reply.'],
 ]
 
@@ -29,14 +28,14 @@ const SOURCES = [
 ]
 
 function Cite({ n }: { n: number }) {
-  return <sup className="ml-0.5 font-mono text-[10px] font-semibold text-accent">[{n}]</sup>
+  return <sup className="ml-0.5 text-[11px] font-semibold tabular-nums text-accent">[{n}]</sup>
 }
 
 /** A real answer, as it appears in the app: the page shows the product instead of describing it. */
 function DemoAnswer() {
   return (
-    <figure className="panel rounded-3xl p-6 sm:p-8">
-      <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink">
+    <figure className="panel rounded-md p-6 sm:p-8">
+      <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2 text-sm text-accent-ink">
         What are the symptoms of dengue?
       </p>
       <blockquote className="mt-5 text-[0.9375rem] leading-relaxed text-fg">
@@ -45,9 +44,9 @@ function DemoAnswer() {
         <Cite n={1} />
         <Cite n={2} />.
       </blockquote>
-      <figcaption className="mt-5 space-y-1 border-t border-line pt-4 font-mono text-xs text-muted">
-        <p>[1] Dengue Fever · MedlinePlus</p>
-        <p>[2] Dengue: clinical review · PMC</p>
+      <figcaption className="mt-5 space-y-1 border-t border-line pt-4 text-sm text-fg">
+        <p>[1] Dengue Fever, MedlinePlus</p>
+        <p>[2] Dengue: clinical review, PMC</p>
       </figcaption>
     </figure>
   )
@@ -84,11 +83,11 @@ export default function Landing() {
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-6 sm:px-10">
         <Logo />
         <nav className="flex items-center gap-2 text-sm sm:gap-4">
-          <Link to="/login" className="px-2 font-semibold text-fg hover:underline">
+          <Link to="/login" className="whitespace-nowrap px-2 font-semibold text-fg hover:underline">
             Sign in
           </Link>
           <Link to="/register" className="btn btn-ghost min-h-10 px-4 text-sm">
-            Get started <ArrowRight className="size-4" aria-hidden />
+            Sign up
           </Link>
         </nav>
       </header>
@@ -96,8 +95,7 @@ export default function Landing() {
       <main>
         <section className="mx-auto grid max-w-7xl items-center gap-6 px-5 pt-6 sm:px-10 lg:grid-cols-[1fr_1.05fr] lg:pt-2 pb-10">
           <div className="lg:pb-10">
-            <p className="hero-line eyebrow eyebrow-rule">Health questions, answered</p>
-            <h1 className="hero-line mt-6 font-display text-[2.75rem] font-extrabold leading-[0.98] tracking-[-0.035em] text-accent sm:text-6xl xl:text-7xl">
+            <h1 className="hero-line font-display text-[2.75rem] font-extrabold leading-[0.98] tracking-[-0.035em] text-accent sm:text-6xl xl:text-7xl">
               Answers with
               <br />
               the sources
@@ -110,7 +108,7 @@ export default function Landing() {
             </p>
             <div className="hero-line mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
               <Link to="/register" className="btn btn-primary h-13 px-7 text-base">
-                Ask your first question <ArrowRight className="size-4" aria-hidden />
+                Ask your first question
               </Link>
               <Link to="/login" className="link text-base">
                 I have an account
@@ -128,23 +126,22 @@ export default function Landing() {
               <div key={label} className={`py-6 sm:py-8 ${i ? 'border-l-[1.5px] border-fg pl-4 sm:pl-8' : ''}`}>
                 <dt className="sr-only">{label}</dt>
                 <dd className="font-display text-3xl font-extrabold tracking-tight text-accent sm:text-5xl">{n}</dd>
-                <dd className="mt-1 text-sm font-medium text-fg">{label}</dd>
+                <dd className="mt-1 text-sm text-fg">{label}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        <section aria-labelledby="answer" className="mx-auto mt-28 grid max-w-7xl gap-12 px-5 sm:px-10 lg:grid-cols-2 lg:items-center">
+        <section aria-labelledby="answer" className="mx-auto mt-36 grid max-w-7xl gap-12 px-5 sm:px-10 lg:grid-cols-2 lg:items-center">
           <div className="reveal">
-            <p className="eyebrow eyebrow-rule">What you get</p>
-            <h2 id="answer" className="mt-5 font-display text-3xl font-extrabold tracking-tight text-accent sm:text-5xl">
+            <h2 id="answer" className="font-display text-3xl font-extrabold tracking-tight text-accent sm:text-5xl">
               Built to be checked, not trusted blindly.
             </h2>
             <ul className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2">
               {POINTS.map(([title, body]) => (
                 <li key={title} className="border-t-[1.5px] border-fg pt-4">
-                  <h3 className="font-display font-bold text-fg">{title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">{body}</p>
+                  <h3 className="font-display font-extrabold text-fg">{title}</h3>
+                  <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-fg">{body}</p>
                 </li>
               ))}
             </ul>
@@ -154,26 +151,29 @@ export default function Landing() {
           </div>
         </section>
 
-        <section aria-labelledby="how" className="mx-auto mt-28 max-w-7xl px-5 sm:px-10">
-          <p className="reveal eyebrow eyebrow-rule">How it works</p>
-          <h2 id="how" className="reveal mt-5 max-w-2xl font-display text-3xl font-extrabold tracking-tight text-accent sm:text-5xl">
+        <section aria-labelledby="how" className="mx-auto mt-44 max-w-7xl px-5 sm:px-10">
+          <h2 id="how" className="reveal max-w-2xl font-display text-3xl font-extrabold tracking-tight text-accent sm:text-5xl">
             From question to cited answer.
           </h2>
           <ol className="mt-12 grid gap-10 md:grid-cols-3">
             {STEPS.map(([title, body], i) => (
               <li key={title} className="reveal">
-                <span className="font-display text-6xl font-extrabold leading-none text-accent">0{i + 1}</span>
-                <h3 className="mt-4 font-display text-lg font-bold text-fg">{title}</h3>
-                <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted">{body}</p>
+                <div className="flex items-baseline gap-3 font-display text-lg font-extrabold">
+                  <span aria-hidden className="tabular-nums text-accent">
+                    0{i + 1}
+                  </span>
+                  <h3 className="text-fg">{title}</h3>
+                </div>
+                <p className="mt-2 max-w-sm text-[0.9375rem] leading-relaxed text-fg">{body}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section className="reveal mx-auto mt-28 max-w-7xl px-5 sm:px-10">
-          <div className="rounded-3xl bg-accent p-8 text-accent-ink sm:p-12">
+        <section className="reveal mx-auto mt-32 max-w-7xl px-5 sm:px-10">
+          <div className="rounded-md bg-accent p-8 text-accent-ink sm:p-12">
             <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">What AskMedi is not</h2>
-            <p className="mt-3 max-w-3xl leading-relaxed">
+            <p className="mt-3 max-w-[65ch] leading-relaxed">
               It does not diagnose you, prescribe medicine or recommend a dose for you. It is not a therapist or a
               replacement for your doctor or pharmacist. {DISCLAIMER}
             </p>
@@ -181,11 +181,13 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="mx-auto mt-16 flex max-w-7xl flex-wrap items-center justify-between gap-4 border-t-[1.5px] border-fg px-5 py-8 text-xs text-fg sm:px-10">
-        <span className="flex items-center gap-2 font-display font-bold text-accent">
-          <Mark className="size-5" /> AskMedi
-        </span>
-        <span>Sources: MedlinePlus (NLM), openFDA, PubMed Central.</span>
+      <footer className="mx-auto mt-16 max-w-7xl px-5 text-xs text-fg sm:px-10">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t-[1.5px] border-fg py-8">
+          <span className="flex items-center gap-2 font-display font-extrabold text-accent">
+            <Mark className="size-5" /> AskMedi
+          </span>
+          <span>Sources: MedlinePlus (NLM), openFDA, PubMed Central.</span>
+        </div>
       </footer>
     </div>
   )

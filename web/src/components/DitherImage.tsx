@@ -26,7 +26,7 @@ export default function DitherImage({
     // Same-origin static assets only: a cross-origin image would taint the canvas (and has no business here).
     if (!canvas || !ctx || !/^\/(?!\/)[\w\-./]+$/.test(src)) return
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const ink = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() || '#0a47e0'
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim()
     const [r, g, b] = hex(ink)
     const img = new Image()
     let raf = 0

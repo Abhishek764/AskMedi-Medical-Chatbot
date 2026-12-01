@@ -6,14 +6,14 @@ const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
 export function CrisisCard({ data }: { data: CrisisPayload }) {
   return (
     <section role="alert" className="rounded-2xl bg-accent p-6 text-accent-ink">
-      <h3 className="font-display text-lg font-extrabold">You don't have to go through this alone</h3>
+      <h3 className="font-display text-lg font-extrabold">You don’t have to go through this alone</h3>
       <p className="mt-1 text-sm leading-relaxed">{data.message}</p>
       <ul className="mt-3 space-y-2">
         {data.helplines.map((h) => (
           <li key={h.phone} className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <a
               href={tel(h.phone)}
-              className="btn min-h-10 bg-accent-ink text-sm text-accent hover:bg-white"
+              className="btn min-h-10 bg-accent-ink text-sm text-accent hover:bg-ink-2"
             >
               Call {h.phone}
             </a>
@@ -36,12 +36,12 @@ export function CrisisCard({ data }: { data: CrisisPayload }) {
 
 export function EmergencyCard({ data }: { data: EmergencyPayload }) {
   return (
-    <section role="alert" className="rounded-2xl bg-danger p-6 text-white">
+    <section role="alert" className="rounded-2xl bg-danger p-6 text-on-danger">
       <h3 className="font-display text-lg font-extrabold">This may be a medical emergency</h3>
       <p className="mt-1 text-sm leading-relaxed">{data.message}</p>
       <a
         href={tel(data.number)}
-        className="btn mt-4 bg-white text-danger hover:bg-ink"
+        className="btn mt-4 bg-on-danger text-danger hover:bg-ink-2"
       >
         Call {data.number}
       </a>

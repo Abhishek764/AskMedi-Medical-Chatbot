@@ -1,3 +1,11 @@
+/* Hallmark · checked: 2026-12-01 · genre: editorial (inferred) · posture: committed
+ * floor: 0 FAIL · fixed: 7a, 10a, 39a, 40, 48, 49a, 54, 63, 64, 67, 26b, F1, F16, F19 · structural: printed (44c, 58, 59, 71, 77, 79)
+ * finish-review: subagent · 5 findings · 3 resolved 1 partial 1 printed (stat figures are the owner's) · gap: below the hero the sections still follow a familiar order
+ * built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · waive 23 · posture: committed is declared in the stamp · the two-ink print makes electric cobalt the page's only ink, so the stippled heart and the headline carry it */
+/* Hallmark · waive 85 · the login form's button signs in and starts the product · the login screen exists only to sign people into AskMedi, not to collect emails */
+/* Hallmark · reworded "Says "I don't know"" to "Says “I don’t know”" · F1 named the straight quotes */
+/* Hallmark · answered F4 · btn-danger exists only on the settings delete-account confirm, never beside the primary */
 @import 'tailwindcss';
 
 /*
@@ -8,7 +16,7 @@
 @theme {
   --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
+  --font-mono: ui-monospace, 'Cascadia Code', monospace;
 
   --color-ink: #f3f032;
   --color-ink-2: #faf8b8;
@@ -20,7 +28,17 @@
   --color-accent-strong: #0836b5;
   --color-accent-ink: #f3f032;
   --color-danger: #c8102e;
+  --color-danger-strong: #a00d25;
+  --color-on-danger: #fffbe8;
   --color-warn: #0a2a9c;
+  /* Cobalt washes for hover, pressed and loading states. */
+  --color-tint: rgb(10 42 156 / 0.08);
+  --color-tint-strong: rgb(10 42 156 / 0.16);
+
+  /* One small print radius for every card and panel; pills stay for buttons. */
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.375rem;
+  --radius-3xl: 0.375rem;
 
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
   --animate-progress: progress 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
@@ -50,10 +68,14 @@ html {
   background-color: var(--color-ink);
   color: var(--color-fg);
   font-family: var(--font-sans);
+  caret-color: var(--color-accent);
+  scrollbar-color: var(--color-muted) var(--color-ink);
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
+  overflow-x: clip;
 }
 
 ::selection {
@@ -93,9 +115,13 @@ body {
     padding: 0 1.25rem;
     font-weight: 600;
     font-size: 0.9375rem;
+    white-space: nowrap;
     /* No transform transition: GSAP owns transforms on entrance. */
     transition: background-color 0.15s, color 0.15s, border-color 0.15s;
     cursor: pointer;
+  }
+  .btn:active:not(:disabled) {
+    background-image: linear-gradient(var(--color-tint-strong), var(--color-tint-strong));
   }
   .btn:disabled {
     opacity: 0.4;
@@ -114,32 +140,35 @@ body {
     background: transparent;
   }
   .btn-ghost:hover:not(:disabled) {
-    background: rgb(10 42 156 / 0.08);
+    background: var(--color-tint);
   }
   .btn-danger {
     background: var(--color-danger);
-    color: #fff;
+    color: var(--color-on-danger);
   }
   .btn-danger:hover:not(:disabled) {
-    background: #a00d25;
+    background: var(--color-danger-strong);
   }
 
   .input {
     width: 100%;
     min-height: 2.75rem;
     border-radius: 0.75rem;
-    border: 1.5px solid var(--color-line);
+    border: 1.5px solid var(--color-muted);
     background: var(--color-ink-2);
     padding: 0.6rem 0.85rem;
     color: var(--color-fg);
-    outline: none;
-    transition: border-color 0.15s;
   }
   .input::placeholder {
     color: var(--color-faint);
   }
-  .input:focus {
-    border-color: var(--color-accent);
+  .input:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+  .input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .link {
@@ -155,30 +184,15 @@ body {
 
   .skeleton {
     border-radius: 0.5rem;
-    background: rgb(10 42 156 / 0.1);
+    background: var(--color-tint-strong);
     animation: var(--animate-shimmer);
   }
 
-  /* Tracked-out small caps label: "A MODERN GUIDE TO". */
-  .eyebrow {
-    font-family: var(--font-display);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
+  /* Small label (sidebar groups, "Sources", step counters): body face, a step down, sentence case. */
+  .label {
+    font-size: 0.8125rem;
+    font-weight: 600;
     color: var(--color-fg);
-  }
-  /* Eyebrow followed by a short rule. */
-  .eyebrow-rule {
-    display: inline-flex;
-    align-items: center;
-    gap: 1.25rem;
-  }
-  .eyebrow-rule::after {
-    content: '';
-    width: 4rem;
-    height: 1.5px;
-    background: currentColor;
   }
 }
 

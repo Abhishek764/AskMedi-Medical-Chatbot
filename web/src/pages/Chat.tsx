@@ -167,7 +167,7 @@ export default function Chat() {
           New chat
         </Link>
 
-        <p className="eyebrow mt-6 px-5 text-faint">Recent</p>
+        <p className="label mt-6 px-5 text-faint">Recent</p>
         <nav className="mt-2 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2" aria-label="Conversations">
           {conversations === null ? (
             Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="mx-2 my-2 h-5" />)
@@ -208,7 +208,7 @@ export default function Chat() {
 
         <div className="border-t border-line p-3">
           <div className="flex items-center gap-3 px-2 py-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent font-display font-bold text-accent-ink">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent font-display font-extrabold text-accent-ink">
               {initial}
             </span>
             <div className="min-w-0">
@@ -303,7 +303,7 @@ export default function Chat() {
             <p className="mt-2 flex justify-between gap-4 px-1 text-[11px] text-faint">
               <span>{DISCLAIMER}</span>
               {input.length > MAX * 0.8 ? (
-                <span className="shrink-0 font-mono tabular-nums">
+                <span className="shrink-0 tabular-nums">
                   {input.length}/{MAX}
                 </span>
               ) : null}
@@ -368,7 +368,7 @@ function ExampleCard({ icon: Icon, kind, q, onAsk }: (typeof EXAMPLES)[number] &
       onClick={() => onAsk(q)}
       className="es-card panel group rounded-2xl px-4 py-3.5 text-left transition-colors hover:border-accent"
     >
-      <span className="eyebrow flex items-center gap-1.5 text-faint group-hover:text-accent">
+      <span className="label flex items-center gap-1.5 text-faint group-hover:text-accent">
         <Icon className="size-3.5" aria-hidden />
         {kind}
       </span>

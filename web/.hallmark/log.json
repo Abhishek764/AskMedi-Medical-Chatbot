@@ -1,0 +1,14 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "polish",
+  "scope": "site",
+  "prompt": "AskMedi: cited answers to health questions",
+  "theme": "brand",
+  "waived": [
+   "23",
+   "85"
+  ],
+  "date": "2026-12-01"
+ }
+]

@@ -24,13 +24,13 @@ export function TriageCard(props: {
     <section className="panel rounded-2xl rounded-tl-md px-4 py-4">
       {q.intro ? <p className="mb-3 text-sm text-muted">{q.intro}</p> : null}
       <div className="flex items-center gap-3">
-        <p className="eyebrow shrink-0">
+        <p className="label shrink-0">
           Question {q.step} of {q.total}
         </p>
         <div aria-hidden className="h-1 flex-1 overflow-hidden rounded-full bg-fg/10">
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-500"
-            style={{ width: `${(q.step / q.total) * 100}%` }}
+            className="h-full origin-left rounded-full bg-accent transition-transform duration-500"
+            style={{ transform: `scaleX(${q.step / q.total})` }}
           />
         </div>
       </div>
@@ -104,11 +104,11 @@ export function MedicineCards({ data }: { data: MedicinesPayload }) {
           <header className="flex flex-wrap items-baseline justify-between gap-2">
             <h4 className="font-semibold text-accent">
               {m.name}
-              <a href={`#cite-${m.citation}`} className="ml-1 rounded-md bg-accent/15 px-1 align-super font-mono text-[10px] text-accent">
+              <a href={`#cite-${m.citation}`} className="ml-1 rounded-md bg-accent/15 px-1 align-super tabular-nums text-[10px] text-accent">
                 [{m.citation}]
               </a>
             </h4>
-            {m.active_ingredient ? <span className="font-mono text-xs text-faint">{m.active_ingredient}</span> : null}
+            {m.active_ingredient ? <span className="tabular-nums text-xs text-faint">{m.active_ingredient}</span> : null}
           </header>
           {m.directions ? (
             <div className="mt-3 rounded-lg border border-accent/20 bg-accent/[0.07] p-3">
@@ -117,7 +117,7 @@ export function MedicineCards({ data }: { data: MedicinesPayload }) {
             </div>
           ) : null}
           <details className="mt-3">
-            <summary className="cursor-pointer text-sm font-medium text-accent">Warnings and uses</summary>
+            <summary className="cursor-pointer text-sm text-accent">Warnings and uses</summary>
             <div className="mt-2 space-y-2">
               {FIELDS.map(([key, title]) =>
                 m[key] ? (
