@@ -1,30 +1,43 @@
 @import 'tailwindcss';
 
 /*
- * AskMedi design tokens: matte black, one green accent, 3D liquid glass, film grain over everything.
- * Signature: the citation bracket [ ] — in the logo, the citation chips and the hero.
+ * AskMedi design tokens: ASCII terminal. Deep navy ground, electric cobalt structure, neon yellow signal.
+ * Mono type for display and labels, boxy panels with corner ticks, scanlines and grain over everything.
+ * Signature: the answer bubble with a negative-space cross, and the citation bracket [ ].
  */
 @theme {
-  --font-display: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
   --font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
 
-  --color-ink: #070807;
-  --color-ink-2: #0f1210;
-  --color-fg: #e9f0ea;
-  --color-muted: #9ca89f;
-  --color-faint: #626d65;
-  --color-line: rgb(255 255 255 / 0.08);
-  --color-accent: #4ade80;
-  --color-accent-strong: #22c55e;
-  --color-accent-ink: #03200e;
-  --color-lime: #bef264;
-  --color-danger: #fb7185;
-  --color-warn: #fbbf24;
+  --color-ink: #03061a;
+  --color-ink-2: #080e2e;
+  --color-fg: #eef1ff;
+  --color-muted: #a3acd6;
+  --color-faint: #6670a0;
+  --color-line: rgb(61 107 255 / 0.22);
+  /* Neon yellow: the one signal colour (actions, citations, highlights). */
+  --color-accent: #e5ff1f;
+  --color-accent-strong: #d2ee00;
+  --color-accent-ink: #050a2b;
+  /* Electric cobalt: structure (borders, field, shadows, second gradient stop). */
+  --color-cobalt: #2b5bff;
+  --color-cobalt-bright: #5c82ff;
+  --color-cobalt-deep: #0b2fd6;
+  --color-danger: #ff5c7a;
+  --color-warn: #ffb020;
 
-  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  /* Boxy, terminal-like corners everywhere (rounded-full stays round). */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.3125rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.625rem;
+
+  --animate-shimmer: shimmer 1.6s steps(12) infinite;
   --animate-progress: progress 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-blink: blink 1.1s steps(1) infinite;
 
   @keyframes shimmer {
     0% { background-position: 150% 0; }
@@ -51,23 +64,28 @@
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
 }
 
 :root {
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Tiny "+" glyph tile for the ASCII grid behind app screens. */
+  --plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M13 11h2v2h2v2h-2v2h-2v-2h-2v-2h2z' fill='%235c82ff'/%3E%3C/svg%3E");
 }
 
-/* Background lives on <html> (the root canvas) so the fixed aurora layer at z-index -10 paints above it. */
+/* Background lives on <html> (the root canvas) so fixed backdrop layers at z-index -10 paint above it. */
 html {
   background-color: var(--color-ink);
   color: var(--color-fg);
   font-family: var(--font-sans);
-  /* Quiet ambient light so glass always has something to frost, even without the aurora. */
   background-image:
-    radial-gradient(60rem 40rem at 85% -10%, rgb(74 222 128 / 0.06), transparent 60%),
-    radial-gradient(50rem 35rem at -10% 110%, rgb(190 242 100 / 0.03), transparent 60%);
+    radial-gradient(60rem 40rem at 85% -10%, rgb(43 91 255 / 0.16), transparent 60%),
+    radial-gradient(50rem 35rem at -10% 110%, rgb(229 255 31 / 0.04), transparent 60%);
   background-attachment: fixed;
 }
 
@@ -75,7 +93,18 @@ body {
   margin: 0;
 }
 
-/* Film grain over the whole app: gives every surface a matte, printed finish. */
+/* CRT scanlines: fine horizontal lines over the whole app. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px);
+  opacity: 0.35;
+}
+
+/* Film grain: gives every surface a printed, slightly noisy finish. */
 body::after {
   content: '';
   position: fixed;
@@ -84,12 +113,13 @@ body::after {
   pointer-events: none;
   background-image: var(--grain);
   background-size: 220px;
-  opacity: 0.1;
+  opacity: 0.08;
   mix-blend-mode: overlay;
 }
 
 ::selection {
-  background: rgb(74 222 128 / 0.3);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 :focus-visible {
@@ -99,47 +129,47 @@ body::after {
 
 @layer components {
   /*
-   * 3D liquid glass: a thick translucent slab. Specular rim on top, shade at the bottom,
-   * inner glow for thickness, a sheen that follows the pointer (--mx/--my, set by useTilt),
-   * a refracting edge ring (::after) and matte grain (::before).
+   * Terminal panel (kept as .glass so every screen picks it up): dark cobalt-tinted slab,
+   * cobalt hairline border, a pointer-following glow (--mx/--my from useTilt),
+   * corner ticks like a ┌ ┐ └ ┘ frame (::after) and grain (::before).
    */
   .glass {
     position: relative;
     isolation: isolate;
     background:
-      radial-gradient(120% 90% at var(--mx, 25%) var(--my, 0%), rgb(255 255 255 / 0.09), transparent 55%),
-      linear-gradient(160deg, rgb(255 255 255 / 0.065), rgb(255 255 255 / 0.015) 45%, rgb(74 222 128 / 0.035));
-    border: 1px solid rgb(255 255 255 / 0.06);
+      radial-gradient(120% 90% at var(--mx, 25%) var(--my, 0%), rgb(43 91 255 / 0.14), transparent 55%),
+      linear-gradient(160deg, rgb(12 20 64 / 0.78), rgb(5 9 34 / 0.88));
+    border: 1px solid var(--color-line);
     box-shadow:
-      inset 0 1px 0.5px rgb(255 255 255 / 0.22),
-      inset 0 -1px 0.5px rgb(0 0 0 / 0.55),
-      inset 0 0 28px rgb(255 255 255 / 0.025),
+      inset 0 1px 0 rgb(92 130 255 / 0.18),
       0 1px 1px rgb(0 0 0 / 0.5),
       0 28px 60px -30px rgb(0 0 0 / 0.95);
-    backdrop-filter: blur(18px) saturate(150%) brightness(1.04);
-    -webkit-backdrop-filter: blur(18px) saturate(150%) brightness(1.04);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
   }
   .glass::after {
+    --t: 10px; /* tick length */
+    --c: rgb(92 130 255 / 0.85);
     content: '';
     position: absolute;
     inset: -1px;
     border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(
-      135deg,
-      rgb(255 255 255 / 0.32),
-      rgb(255 255 255 / 0.04) 30%,
-      transparent 60%,
-      rgb(74 222 128 / 0.28)
-    );
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
     pointer-events: none;
+    background:
+      linear-gradient(var(--c), var(--c)) top left / var(--t) 1px,
+      linear-gradient(var(--c), var(--c)) top left / 1px var(--t),
+      linear-gradient(var(--c), var(--c)) top right / var(--t) 1px,
+      linear-gradient(var(--c), var(--c)) top right / 1px var(--t),
+      linear-gradient(var(--c), var(--c)) bottom left / var(--t) 1px,
+      linear-gradient(var(--c), var(--c)) bottom left / 1px var(--t),
+      linear-gradient(var(--c), var(--c)) bottom right / var(--t) 1px,
+      linear-gradient(var(--c), var(--c)) bottom right / 1px var(--t);
+    background-repeat: no-repeat;
   }
-  /* Chromium only (class set in main.tsx): bend what is behind the glass like a lens. */
-  html.liquid .glass-liquid {
-    backdrop-filter: url(#liquid-refract) blur(10px) saturate(160%) brightness(1.05);
+  /* Lead panels (hero card, auth card, composer) get neon ticks. */
+  .glass-liquid::after {
+    --c: var(--color-accent);
+    --t: 14px;
   }
   .glass::before {
     content: '';
@@ -149,14 +179,18 @@ body::after {
     border-radius: inherit;
     background-image: var(--grain);
     background-size: 180px;
-    opacity: 0.06;
+    opacity: 0.05;
     pointer-events: none;
   }
+  /* Bars (headers, sidebar): solid, no corner ticks. */
   .glass-strong {
-    background: linear-gradient(180deg, rgb(18 21 19 / 0.85), rgb(8 9 8 / 0.9));
+    background: linear-gradient(180deg, rgb(7 12 42 / 0.92), rgb(3 6 26 / 0.94));
+  }
+  .glass-strong::after {
+    display: none;
   }
 
-  /* Animated ambient light for app screens: three slow orbs + a faint dot grid, CSS only. */
+  /* Ambient field for app screens: slow cobalt light over a "+" glyph grid, CSS only. */
   .ambient {
     position: fixed;
     inset: 0;
@@ -175,7 +209,7 @@ body::after {
     right: -8vw;
     width: 55vw;
     height: 55vw;
-    background: radial-gradient(circle, rgb(74 222 128 / 0.15), transparent 65%);
+    background: radial-gradient(circle, rgb(43 91 255 / 0.22), transparent 65%);
     animation: drift-a 28s ease-in-out infinite;
   }
   .ambient > .orb-b {
@@ -183,7 +217,7 @@ body::after {
     left: -12vw;
     width: 50vw;
     height: 50vw;
-    background: radial-gradient(circle, rgb(190 242 100 / 0.07), transparent 65%);
+    background: radial-gradient(circle, rgb(229 255 31 / 0.05), transparent 65%);
     animation: drift-b 34s ease-in-out infinite;
   }
   .ambient > .orb-c {
@@ -191,14 +225,15 @@ body::after {
     left: 40vw;
     width: 30vw;
     height: 30vw;
-    background: radial-gradient(circle, rgb(34 197 94 / 0.09), transparent 65%);
+    background: radial-gradient(circle, rgb(11 47 214 / 0.16), transparent 65%);
     animation: drift-c 40s ease-in-out infinite;
   }
   .ambient > .grid {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px);
+    background-image: var(--plus);
     background-size: 28px 28px;
+    opacity: 0.22;
     mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 30%, transparent 80%);
   }
 
@@ -208,40 +243,48 @@ body::after {
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    border-radius: 0.875rem;
+    border-radius: 0.375rem;
     padding: 0 1.1rem;
-    font-weight: 600;
-    font-size: 0.9375rem;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.875rem;
+    letter-spacing: -0.01em;
     /* No transform transition: GSAP owns transforms (entrances, magnetic pull). */
     transition: background-color 0.15s, box-shadow 0.15s, color 0.15s, border-color 0.15s;
     cursor: pointer;
   }
   .btn:active:not(:disabled) {
-    transform: translateY(1px) scale(0.99);
+    transform: translate(2px, 2px);
   }
   .btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
+  /* Neon key with a hard cobalt offset shadow, like a block drawn in a terminal. */
   .btn-primary {
     background: var(--color-accent);
     color: var(--color-accent-ink);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.5),
-      inset 0 -2px 0 rgb(0 0 0 / 0.18),
-      0 10px 28px -10px rgb(74 222 128 / 0.65);
+      3px 3px 0 var(--color-cobalt),
+      0 10px 32px -10px rgb(229 255 31 / 0.45);
   }
   .btn-primary:hover:not(:disabled) {
-    background: #6ee7a0;
+    background: #f0ff6b;
+    box-shadow:
+      4px 4px 0 var(--color-cobalt-bright),
+      0 12px 36px -10px rgb(229 255 31 / 0.6);
+  }
+  .btn-primary:active:not(:disabled) {
+    box-shadow: 1px 1px 0 var(--color-cobalt);
   }
   .btn-ghost {
     color: var(--color-fg);
-    border: 1px solid var(--color-line);
-    background: rgb(255 255 255 / 0.04);
+    border: 1px solid rgb(61 107 255 / 0.45);
+    background: rgb(43 91 255 / 0.08);
   }
   .btn-ghost:hover:not(:disabled) {
-    background: rgb(255 255 255 / 0.09);
-    border-color: rgb(255 255 255 / 0.16);
+    background: rgb(43 91 255 / 0.18);
+    border-color: var(--color-cobalt-bright);
   }
   .btn-danger {
     background: #e11d48;
@@ -254,11 +297,14 @@ body::after {
   .input {
     width: 100%;
     min-height: 2.75rem;
-    border-radius: 0.875rem;
-    border: 1px solid var(--color-line);
-    background: rgb(2 10 14 / 0.55);
+    border-radius: 0.375rem;
+    border: 1px solid rgb(61 107 255 / 0.35);
+    background: rgb(3 6 26 / 0.7);
     padding: 0.6rem 0.85rem;
     color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    caret-color: var(--color-accent);
     outline: none;
     transition: border-color 0.15s, box-shadow 0.15s;
   }
@@ -266,8 +312,8 @@ body::after {
     color: var(--color-faint);
   }
   .input:focus {
-    border-color: rgb(74 222 128 / 0.6);
-    box-shadow: 0 0 0 4px rgb(74 222 128 / 0.12);
+    border-color: var(--color-accent);
+    box-shadow: 3px 3px 0 var(--color-cobalt);
   }
 
   .link {
@@ -278,25 +324,38 @@ body::after {
     text-decoration: underline;
   }
 
-  /* Skeleton block: matte bar with a slow light sweep. */
+  /* Skeleton block: cobalt bar with a stepped, scan-like sweep. */
   .skeleton {
-    border-radius: 0.5rem;
+    border-radius: 0.25rem;
     background: linear-gradient(
       100deg,
-      rgb(255 255 255 / 0.05) 30%,
-      rgb(255 255 255 / 0.12) 50%,
-      rgb(255 255 255 / 0.05) 70%
+      rgb(43 91 255 / 0.08) 30%,
+      rgb(92 130 255 / 0.22) 50%,
+      rgb(43 91 255 / 0.08) 70%
     );
     background-size: 200% 100%;
     animation: var(--animate-shimmer);
   }
 
+  /* Mono label with a prompt: "> label". */
   .eyebrow {
     font-family: var(--font-mono);
     font-size: 0.6875rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-accent);
+  }
+  .eyebrow::before {
+    content: '>\00a0';
+    color: var(--color-cobalt-bright);
+  }
+
+  /* Blinking block cursor. */
+  .cursor::after {
+    content: '_';
+    margin-left: 0.05em;
+    color: var(--color-cobalt-bright);
+    animation: var(--animate-blink);
   }
 }
 

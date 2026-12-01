@@ -65,7 +65,7 @@ function DemoAnswer() {
   return (
     <figure
       ref={card}
-      className="glass glass-liquid relative w-full max-w-md rounded-[1.75rem] p-5 will-change-transform [transform-style:preserve-3d] sm:p-6"
+      className="glass glass-liquid relative w-full max-w-md rounded-xl p-5 will-change-transform [transform-style:preserve-3d] sm:p-6"
     >
       <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink [transform:translateZ(30px)]">
         What are the symptoms of dengue?
@@ -214,20 +214,20 @@ export default function Landing() {
         <section className="grid items-center gap-14 pt-10 lg:grid-cols-[1.15fr_1fr] lg:pt-20">
           <div>
             <p className="hero-eyebrow eyebrow">Medical answers, sourced</p>
-            <h1 className="mt-4 font-display text-[2.3rem] font-semibold leading-[1.1] tracking-tight [perspective:600px] sm:text-5xl xl:text-[3.5rem]">
+            <h1 className="mt-4 font-display text-[2.3rem] font-extrabold leading-[1.1] tracking-[-0.04em] [perspective:600px] sm:text-5xl xl:text-[3.5rem]">
               {HEADLINE.map((w) => (
                 <span key={w} className="inline-block overflow-hidden pb-1 align-bottom">
                   <span className="hero-word inline-block">{w}&nbsp;</span>
                 </span>
               ))}
               <span className="inline-block whitespace-nowrap pb-1 align-bottom">
-                <span className="hero-bracket inline-block font-mono font-normal text-accent/60">[</span>
+                <span className="hero-bracket inline-block font-mono font-normal text-cobalt-bright">[</span>
                 <span className="inline-block overflow-hidden align-bottom">
-                  <span className="hero-word inline-block bg-gradient-to-r from-accent to-lime bg-clip-text text-transparent">
+                  <span className="hero-word inline-block bg-gradient-to-r from-accent to-cobalt-bright bg-clip-text text-transparent">
                     sources
                   </span>
                 </span>
-                <span className="hero-bracket inline-block font-mono font-normal text-accent/60">]</span>
+                <span className="hero-bracket inline-block font-mono font-normal text-cobalt-bright">]</span>
               </span>{' '}
               <span className="inline-block overflow-hidden pb-1 align-bottom">
                 <span className="hero-word inline-block">showing.</span>
@@ -293,7 +293,7 @@ export default function Landing() {
             <span aria-hidden className="absolute bottom-2 left-[15px] top-2 w-px bg-white/10" />
             <span
               aria-hidden
-              className="steps-rail-fill absolute bottom-2 left-[15px] top-2 w-px origin-top bg-gradient-to-b from-accent to-lime shadow-[0_0_12px_var(--color-accent)]"
+              className="steps-rail-fill absolute bottom-2 left-[15px] top-2 w-px origin-top bg-gradient-to-b from-accent to-cobalt shadow-[0_0_12px_var(--color-accent)]"
             />
             {STEPS.map(([title, body], i) => (
               <li key={title} className="step relative">
@@ -318,7 +318,7 @@ export default function Landing() {
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-line px-4 py-8 text-xs text-faint sm:px-6">
         <span className="flex items-center gap-2">
-          <Mark className="size-4 text-accent" /> AskMedi
+          <Mark className="size-5 text-accent" /> AskMedi
         </span>
         <span>Sources: MedlinePlus (NLM), openFDA, PubMed Central.</span>
       </footer>

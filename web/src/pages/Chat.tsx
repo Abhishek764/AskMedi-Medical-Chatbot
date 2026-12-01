@@ -209,7 +209,7 @@ export default function Chat() {
 
         <div className="border-t border-line p-3">
           <div className="flex items-center gap-3 px-2 py-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-lime font-semibold text-accent-ink">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-cobalt font-mono font-bold text-accent-ink">
               {initial}
             </span>
             <div className="min-w-0">
@@ -274,7 +274,7 @@ export default function Chat() {
                 {error}
               </p>
             ) : null}
-            <div className="glass glass-liquid flex items-end gap-2 rounded-2xl p-2 transition focus-within:border-accent/40 focus-within:shadow-[0_0_0_4px_rgb(74_222_128/0.08)]">
+            <div className="glass glass-liquid flex items-end gap-2 rounded-2xl p-2 transition focus-within:border-accent/50 focus-within:shadow-[3px_3px_0_var(--color-cobalt)]">
               <textarea
                 ref={box}
                 value={input}
@@ -349,8 +349,8 @@ function EmptyState({ onAsk }: { onAsk: (q: string) => void }) {
   )
   return (
     <div ref={root} className="pt-[8vh] text-center">
-      <span className="es-mark glass glass-liquid mx-auto grid size-16 place-items-center rounded-2xl text-accent shadow-[0_0_60px_-10px_rgb(74_222_128/0.55)]">
-        <Mark className="size-8" />
+      <span className="es-mark mx-auto grid size-16 place-items-center text-accent drop-shadow-[0_0_28px_rgb(229_255_31/0.35)]">
+        <Mark className="size-16 drop-shadow-[4px_4px_0_var(--color-cobalt)]" />
       </span>
       <h1 className="es-title mt-6 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
         What would you like to know?

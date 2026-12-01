@@ -50,7 +50,7 @@ export function Turn({
   if (turn.role === 'user') {
     return (
       <div ref={ref} className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 font-medium text-accent-ink shadow-[0_10px_30px_-14px_rgb(74_222_128/0.6)]">
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 font-medium text-accent-ink shadow-[3px_3px_0_var(--color-cobalt)]">
           {turn.text}
         </p>
       </div>
@@ -59,8 +59,8 @@ export function Turn({
   const refused = turn.status === 'refused' || turn.status === 'error'
   return (
     <div ref={ref} className="flex gap-3">
-      <span aria-hidden className="glass mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl text-accent">
-        <Mark className="size-4" />
+      <span aria-hidden className="mt-0.5 grid size-8 shrink-0 place-items-center text-accent">
+        <Mark className="size-7 drop-shadow-[2px_2px_0_var(--color-cobalt)]" />
       </span>
       <div className="min-w-0 max-w-[92%] flex-1 space-y-2">
       {turn.banners.map((b) => (
@@ -104,7 +104,7 @@ function AnswerPending({ stage }: { stage?: string }) {
   return (
     <div aria-live="polite" className="space-y-2.5 py-0.5">
       <p className="font-mono text-xs">
-        <ShinyText text={`${stage ?? 'Thinking'}…`} color="#626d65" shineColor="#4ade80" speed={1.8} />
+        <ShinyText text={`${stage ?? 'Thinking'}…`} color="#6670a0" shineColor="#e5ff1f" speed={1.8} />
       </p>
       <Skeleton className="h-3 w-[92%]" />
       <Skeleton className="h-3 w-[78%]" />

@@ -2,19 +2,20 @@ import { lazy, Suspense, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { gsap, MOTION_OK, useGSAP } from '../lib/motion'
 
-// WebGL background: loaded on its own so the chat screen never pays for it.
-const Silk = lazy(() => import('./reactbits/Silk'))
+// Canvas ASCII field: loaded on its own so the chat screen never pays for it.
+const AsciiField = lazy(() => import('./AsciiField'))
 
 export const DISCLAIMER =
   'AskMedi gives general health information from cited sources. It is not medical advice, a diagnosis or a prescription. In an emergency, call your local emergency number.'
 
-/** The [+] mark: a medical cross held in citation brackets — every answer has a source. */
+/** The answer bubble: a chat bubble with a negative-space medical cross — every reply is health information. */
 export function Mark({ className = 'size-7' }: { className?: string }) {
   return (
     <svg viewBox="0 0 256 256" aria-hidden className={className}>
       <path
         fill="currentColor"
-        d="M76 44H28V212H76V188H52V68H76ZM180 44H228V212H180V188H204V68H180ZM110 84H146V110H172V146H146V172H110V146H84V110H110Z"
+        fillRule="evenodd"
+        d="M28 228V92a64 64 0 0 1 64-64h72a64 64 0 0 1 64 64v72a64 64 0 0 1-64 64ZM106 68v38H68v44h38v38h44v-38h38v-44h-38V68Z"
       />
     </svg>
   )
@@ -22,45 +23,27 @@ export function Mark({ className = 'size-7' }: { className?: string }) {
 
 export function Logo({ to = '/' }: { to?: string }) {
   return (
-    <Link to={to} className="group flex items-center gap-2.5 rounded-lg" aria-label="AskMedi home">
-      <span className="glass grid size-9 place-items-center rounded-xl text-accent transition-transform group-hover:-rotate-3">
-        <Mark className="size-5" />
-      </span>
-      <span className="font-display text-[1.05rem] font-semibold tracking-tight text-fg">
+    <Link to={to} className="group flex items-center gap-2.5 rounded-md" aria-label="AskMedi home">
+      <Mark className="size-8 text-accent drop-shadow-[2px_2px_0_var(--color-cobalt)] transition-transform group-hover:-rotate-6" />
+      <span className="cursor font-display text-[1.05rem] font-extrabold tracking-tight text-fg">
         Ask<span className="text-accent">Medi</span>
       </span>
     </Link>
   )
 }
 
-/** Slow matte-green silk behind marketing and auth screens, sunk into black at the edges. */
+/** Live ASCII field behind marketing and auth screens, sunk into navy at the edges. */
 export function Backdrop({ strength = 0.75 }: { strength?: number }) {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <Suspense fallback={null}>
         <div className="absolute inset-0" style={{ opacity: strength }}>
-          <Silk color="#0f2a19" sheenColor="#4ade80" speed={3} scale={1.1} sheen={0.45} glow={0.25} noiseIntensity={1.2} rotation={-0.25} />
+          <AsciiField />
         </div>
       </Suspense>
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,transparent_10%,var(--color-ink)_80%)]" />
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-ink/20 to-ink" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_30%,transparent_30%,var(--color-ink)_100%)]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-ink/90" />
     </div>
-  )
-}
-
-/**
- * SVG lens used by .glass-liquid (Chromium): low-frequency noise displaces whatever sits behind
- * the glass, so edges bend like light through a thick pane of liquid glass.
- */
-export function LiquidFilter() {
-  return (
-    <svg aria-hidden width="0" height="0" className="absolute">
-      <filter id="liquid-refract" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.01" numOctaves="2" seed="11" result="noise" />
-        <feGaussianBlur in="noise" stdDeviation="3" result="soft" />
-        <feDisplacementMap in="SourceGraphic" in2="soft" scale="42" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </svg>
   )
 }
 
@@ -87,7 +70,7 @@ export function TopProgress({ active }: { active: boolean }) {
         active ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      <div className="h-full w-full origin-left animate-progress bg-gradient-to-r from-transparent via-accent to-lime shadow-[0_0_12px_var(--color-accent)]" />
+      <div className="h-full w-full origin-left animate-progress bg-gradient-to-r from-transparent via-accent to-cobalt shadow-[0_0_12px_var(--color-accent)]" />
     </div>
   )
 }
