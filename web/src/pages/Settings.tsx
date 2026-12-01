@@ -35,7 +35,7 @@ export default function Settings() {
     <div className="min-h-dvh">
       <PageHeader />
       <main className="mx-auto max-w-xl animate-rise space-y-5 px-4 py-10">
-        <section className="glass rounded-2xl p-6">
+        <section className="panel rounded-2xl p-6">
           <h1 className="font-display text-xl font-semibold">Account</h1>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex gap-2">
@@ -49,7 +49,7 @@ export default function Settings() {
           </dl>
         </section>
 
-        <section className="glass rounded-2xl p-6">
+        <section className="panel rounded-2xl p-6">
           <h2 className="font-semibold">Your data</h2>
           <p className="mt-1 text-sm text-muted">Download every conversation and message we hold for you.</p>
           <button onClick={download} className="btn btn-ghost mt-4 text-sm">
@@ -57,8 +57,8 @@ export default function Settings() {
           </button>
         </section>
 
-        <section className="glass rounded-2xl border-danger/30 p-6">
-          <h2 className="font-semibold text-rose-300">Delete account</h2>
+        <section className="panel rounded-2xl border-danger/30 p-6">
+          <h2 className="font-semibold text-danger">Delete account</h2>
           <p className="mt-1 text-sm text-muted">
             Permanently deletes your account and all conversations. This cannot be undone.
           </p>

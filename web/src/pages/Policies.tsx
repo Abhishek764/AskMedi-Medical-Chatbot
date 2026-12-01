@@ -62,7 +62,7 @@ export default function Policies() {
           </p>
         </section>
 
-        <section className="glass rounded-2xl p-5">
+        <section className="panel rounded-2xl p-5">
           <h2 className="font-semibold">Policies</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {policies === null
@@ -72,7 +72,7 @@ export default function Policies() {
               <label
                 key={p.id}
                 className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
-                  picked.includes(p.id) ? 'border-accent/60 bg-accent/10' : 'border-line bg-white/[0.03] hover:border-accent/30'
+                  picked.includes(p.id) ? 'border-accent/60 bg-accent/10' : 'border-line bg-fg/[0.03] hover:border-accent/30'
                 }`}
               >
                 <input type="checkbox" checked={picked.includes(p.id)} onChange={() => toggle(p.id)} />
@@ -90,11 +90,11 @@ export default function Policies() {
           >
             Compare exclusions
           </button>
-          {error ? <p className="mt-3 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-rose-200">{error}</p> : null}
+          {error ? <p className="mt-3 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p> : null}
         </section>
 
         {table ? (
-          <section className="glass rounded-2xl p-5">
+          <section className="panel rounded-2xl p-5">
             <h2 className="font-semibold">Exclusions</h2>
             <p className="mt-1 text-sm text-muted">
               {table.differences.length
@@ -119,7 +119,7 @@ export default function Policies() {
                       <td className="border-b border-line py-2 pr-3 align-top">
                         {r.label}
                         {r.differs ? (
-                          <span className="ml-2 rounded-md bg-warn/20 px-1.5 font-mono text-[10px] uppercase text-amber-200">differs</span>
+                          <span className="ml-2 rounded-md bg-warn/20 px-1.5 font-mono text-[10px] uppercase text-fg">differs</span>
                         ) : null}
                       </td>
                       {table.policies.map((p) => {
@@ -129,7 +129,7 @@ export default function Policies() {
                             {c.status === 'excluded' ? (
                               <details>
                                 <summary className="cursor-pointer">
-                                  <span className="font-semibold text-rose-300">Excluded</span>{' '}
+                                  <span className="font-semibold text-danger">Excluded</span>{' '}
                                   <span className="text-xs text-muted">
                                     {c.clause} · {c.page_label} {c.page}
                                   </span>
@@ -151,7 +151,7 @@ export default function Policies() {
           </section>
         ) : null}
 
-        <section className="glass rounded-2xl p-5">
+        <section className="panel rounded-2xl p-5">
           <h2 className="font-semibold">Clauses only some policies have</h2>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <select
@@ -180,7 +180,7 @@ export default function Policies() {
               {diff.rows
                 .filter((r) => !r.in_all)
                 .map((r, i) => (
-                  <li key={i} className="rounded-xl border border-line bg-white/[0.03] p-3">
+                  <li key={i} className="rounded-xl border border-line bg-fg/[0.03] p-3">
                     <p className="text-xs font-semibold text-accent">
                       Only in: {Object.keys(r.cells).map(name).join(', ')}
                     </p>
@@ -198,7 +198,7 @@ export default function Policies() {
           ) : null}
         </section>
 
-        <section className="glass rounded-2xl p-5">
+        <section className="panel rounded-2xl p-5">
           <h2 className="font-semibold">Ask the policies</h2>
           <form onSubmit={ask} className="mt-3 flex gap-2">
             <input
@@ -218,7 +218,7 @@ export default function Policies() {
           </form>
           {answer ? (
             answer.refused ? (
-              <p className="mt-3 rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-sm text-muted">{answer.message}</p>
+              <p className="mt-3 rounded-xl border border-line bg-fg/[0.03] px-3 py-2 text-sm text-muted">{answer.message}</p>
             ) : (
               <div className="mt-3 space-y-2 text-sm">
                 <p className="leading-relaxed">

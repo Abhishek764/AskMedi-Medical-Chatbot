@@ -18,8 +18,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { ApiError, type Conversation } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { Ambient, DISCLAIMER, Logo, Mark, Skeleton, TopProgress } from '../components/Layout'
-import { gsap, MOTION_OK, useGSAP, useTilt } from '../lib/motion'
+import { DISCLAIMER, Logo, Mark, Skeleton, TopProgress } from '../components/Layout'
+import { gsap, MOTION_OK, useGSAP } from '../lib/motion'
 import { Turn, TurnSkeleton, type TurnModel } from '../components/Turn'
 import { applyEvent, pendingAssistant, turnsFromMessages, userTurn } from '../components/turns'
 
@@ -143,19 +143,18 @@ export default function Chat() {
 
   return (
     <div className="flex h-dvh text-fg">
-      <Ambient />
       <TopProgress active={busy || loadingConv || conversations === null} />
 
       {menuOpen ? (
         <button
           aria-label="Close menu"
           onClick={close}
-          className="fixed inset-0 z-20 bg-ink/70 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-20 bg-fg/40 md:hidden"
         />
       ) : null}
 
       <aside
-        className={`${menuOpen ? 'translate-x-0' : '-translate-x-full'} glass glass-strong fixed inset-y-0 left-0 z-30 flex w-72 flex-col rounded-none border-y-0 border-l-0 transition-transform duration-300 md:static md:translate-x-0 md:bg-none md:bg-white/[0.025]`}
+        className={`${menuOpen ? 'translate-x-0' : '-translate-x-full'} bar fixed inset-y-0 left-0 z-30 flex w-72 flex-col rounded-none border-y-0 border-l-0 transition-transform duration-300 md:static md:translate-x-0 md:bg-transparent`}
       >
         <div className="flex items-center justify-between p-4">
           <Logo to="/chat" />
@@ -181,7 +180,7 @@ export default function Chat() {
                 <div
                   key={c.id}
                   className={`group relative flex items-center rounded-xl transition-colors ${
-                    current ? 'bg-accent/10 text-fg' : 'text-muted hover:bg-white/5 hover:text-fg'
+                    current ? 'bg-accent/10 text-fg' : 'text-muted hover:bg-fg/5 hover:text-fg'
                   }`}
                 >
                   {current ? <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" /> : null}
@@ -209,7 +208,7 @@ export default function Chat() {
 
         <div className="border-t border-line p-3">
           <div className="flex items-center gap-3 px-2 py-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-cobalt font-mono font-bold text-accent-ink">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent font-display font-bold text-accent-ink">
               {initial}
             </span>
             <div className="min-w-0">
@@ -227,7 +226,7 @@ export default function Chat() {
             ) : null}
             <button
               onClick={() => logout().then(() => navigate('/'))}
-              className="flex items-center gap-3 rounded-lg px-2 py-2 text-left text-muted transition hover:bg-white/5 hover:text-fg"
+              className="flex items-center gap-3 rounded-lg px-2 py-2 text-left text-muted transition hover:bg-fg/5 hover:text-fg"
             >
               <LogOut className="size-4" aria-hidden />
               Sign out
@@ -270,11 +269,11 @@ export default function Chat() {
         >
           <div className="pointer-events-auto mx-auto max-w-3xl">
             {error ? (
-              <p role="alert" className="mb-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-rose-200">
+              <p role="alert" className="mb-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
                 {error}
               </p>
             ) : null}
-            <div className="glass glass-liquid flex items-end gap-2 rounded-2xl p-2 transition focus-within:border-accent/50 focus-within:shadow-[3px_3px_0_var(--color-cobalt)]">
+            <div className="panel panel-lead flex items-end gap-2 rounded-2xl p-2 transition focus-within:border-accent/50">
               <textarea
                 ref={box}
                 value={input}
@@ -322,7 +321,7 @@ function SideLink(props: { to: string; icon: typeof SettingsIcon; label: string;
     <Link
       to={props.to}
       onClick={props.onClick}
-      className="flex items-center gap-3 rounded-lg px-2 py-2 text-muted transition hover:bg-white/5 hover:text-fg"
+      className="flex items-center gap-3 rounded-lg px-2 py-2 text-muted transition hover:bg-fg/5 hover:text-fg"
     >
       <Icon className="size-4" aria-hidden />
       {props.label}
@@ -338,10 +337,8 @@ function EmptyState({ onAsk }: { onAsk: (q: string) => void }) {
       mm.add(MOTION_OK, () => {
         gsap
           .timeline({ defaults: { ease: 'power3.out' } })
-          .from('.es-mark', { scale: 0.6, rotationY: -120, transformPerspective: 600, autoAlpha: 0, duration: 1, ease: 'expo.out' })
-          .from('.es-title, .es-copy', { y: 16, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, '-=0.6')
-          .from('.es-card', { y: 30, rotationX: -20, transformPerspective: 800, autoAlpha: 0, duration: 0.8, stagger: 0.07 }, '-=0.4')
-        gsap.to('.es-mark', { y: -6, rotationY: 12, duration: 2.8, ease: 'sine.inOut', repeat: -1, yoyo: true, delay: 1.2 })
+          .from('.es-mark, .es-title, .es-copy', { y: 14, autoAlpha: 0, duration: 0.5, stagger: 0.06 })
+          .from('.es-card', { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.05 }, '-=0.25')
       })
       return () => mm.revert()
     },
@@ -349,16 +346,14 @@ function EmptyState({ onAsk }: { onAsk: (q: string) => void }) {
   )
   return (
     <div ref={root} className="pt-[8vh] text-center">
-      <span className="es-mark mx-auto grid size-16 place-items-center text-accent drop-shadow-[0_0_28px_rgb(229_255_31/0.35)]">
-        <Mark className="size-16 drop-shadow-[4px_4px_0_var(--color-cobalt)]" />
-      </span>
-      <h1 className="es-title mt-6 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+      <Mark className="es-mark mx-auto block size-14 text-accent" />
+      <h1 className="es-title mt-6 font-display text-3xl font-extrabold tracking-tight text-accent sm:text-4xl">
         What would you like to know?
       </h1>
       <p className="es-copy mx-auto mt-2 max-w-md text-sm text-muted">
         Ask about a condition, a symptom or a medicine. Every answer cites its sources.
       </p>
-      <div className="mt-9 grid gap-3 text-left [perspective:1000px] sm:grid-cols-2">
+      <div className="mt-9 grid gap-3 text-left sm:grid-cols-2">
         {EXAMPLES.map((ex) => (
           <ExampleCard key={ex.q} {...ex} onAsk={onAsk} />
         ))}
@@ -368,15 +363,12 @@ function EmptyState({ onAsk }: { onAsk: (q: string) => void }) {
 }
 
 function ExampleCard({ icon: Icon, kind, q, onAsk }: (typeof EXAMPLES)[number] & { onAsk: (q: string) => void }) {
-  const ref = useRef<HTMLButtonElement>(null)
-  useTilt(ref, { max: 6 })
   return (
     <button
-      ref={ref}
       onClick={() => onAsk(q)}
-      className="es-card glass group rounded-2xl px-4 py-3.5 text-left will-change-transform hover:border-accent/30"
+      className="es-card panel group rounded-2xl px-4 py-3.5 text-left transition-colors hover:border-accent"
     >
-      <span className="eyebrow flex items-center gap-1.5 text-faint transition-colors group-hover:text-accent">
+      <span className="eyebrow flex items-center gap-1.5 text-faint group-hover:text-accent">
         <Icon className="size-3.5" aria-hidden />
         {kind}
       </span>

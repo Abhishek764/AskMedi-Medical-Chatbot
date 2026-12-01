@@ -69,7 +69,7 @@ export default function Admin() {
                   onClick={() => setDays(w)}
                   aria-pressed={days === w}
                   className={`px-3 py-1.5 first:rounded-l-lg last:rounded-r-lg ${
-                    days === w ? 'bg-accent text-accent-ink font-semibold' : 'text-muted hover:bg-white/10'
+                    days === w ? 'bg-accent text-accent-ink font-semibold' : 'text-muted hover:bg-fg/10'
                   }`}
                 >
                   {w} days
@@ -90,7 +90,7 @@ export default function Admin() {
         </section>
 
         {error ? (
-          <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-rose-200">
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
             {error}
           </p>
         ) : null}
@@ -172,7 +172,7 @@ export default function Admin() {
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="glass rounded-2xl p-5">
+    <div className="panel rounded-2xl p-5">
       <p className="text-xs font-medium text-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums text-fg">{value}</p>
       {note ? <p className="mt-0.5 text-xs text-muted">{note}</p> : null}
@@ -182,7 +182,7 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="glass rounded-2xl p-5">
+    <section className="panel rounded-2xl p-5">
       <h2 className="mb-3 font-semibold">{title}</h2>
       {children}
     </section>
@@ -229,7 +229,7 @@ function BarChart({ points, unit }: { points: Point[]; unit: string }) {
           {ticks.map((t) => (
             <g key={t}>
               <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
-              <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize={11} fill="#a3acd6">
+              <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize={11} fill="#2a46ad">
                 {t}
               </text>
             </g>
@@ -241,10 +241,10 @@ function BarChart({ points, unit }: { points: Point[]; unit: string }) {
               <g key={p.key} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
                 <rect x={pad.l + i * slot} y={pad.t} width={slot} height={H - pad.t - pad.b} fill="transparent" />
                 {h > 0 ? (
-                  <path d={roundedTop(x, H - pad.b - h, bw, h, Math.min(4, bw / 2, h))} fill={hover === i ? '#e5ff1f' : '#2b5bff'} />
+                  <path d={roundedTop(x, H - pad.b - h, bw, h, Math.min(4, bw / 2, h))} fill={hover === i ? '#0836b5' : '#0a47e0'} />
                 ) : null}
                 {i % every === 0 ? (
-                  <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize={11} fill="#a3acd6">
+                  <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize={11} fill="#2a46ad">
                     {p.key.slice(5)}
                   </text>
                 ) : null}
@@ -254,7 +254,7 @@ function BarChart({ points, unit }: { points: Point[]; unit: string }) {
         </svg>
         {hover != null ? (
           <div
-            className="pointer-events-none absolute top-0 rounded-lg border border-line bg-ink-2 px-2 py-1 text-xs text-fg shadow-lg"
+            className="pointer-events-none absolute top-0 rounded-lg border border-line bg-ink-2 px-2 py-1 text-xs text-fg"
             style={{ left: `${((pad.l + hover * slot + slot / 2) / W) * 100}%`, transform: 'translateX(-50%)' }}
           >
             <span className="font-semibold">{points[hover].key}</span> · {points[hover].detail}
@@ -293,8 +293,8 @@ function HBars({ rows, empty }: { rows: Record<string, number>; empty: string })
             <span className="capitalize text-fg/85">{label(k)}</span>
             <span className="tabular-nums text-fg">{num(v)}</span>
           </div>
-          <div className="mt-1 h-1.5 rounded-full bg-white/10">
-            <div className="h-1.5 rounded-full bg-gradient-to-r from-cobalt to-accent" style={{ width: `${(v / max) * 100}%` }} />
+          <div className="mt-1 h-1.5 rounded-full bg-fg/10">
+            <div className="h-1.5 rounded-full bg-accent" style={{ width: `${(v / max) * 100}%` }} />
           </div>
         </li>
       ))}

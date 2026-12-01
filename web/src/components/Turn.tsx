@@ -50,7 +50,7 @@ export function Turn({
   if (turn.role === 'user') {
     return (
       <div ref={ref} className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 font-medium text-accent-ink shadow-[3px_3px_0_var(--color-cobalt)]">
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 font-medium text-accent-ink">
           {turn.text}
         </p>
       </div>
@@ -60,7 +60,7 @@ export function Turn({
   return (
     <div ref={ref} className="flex gap-3">
       <span aria-hidden className="mt-0.5 grid size-8 shrink-0 place-items-center text-accent">
-        <Mark className="size-7 drop-shadow-[2px_2px_0_var(--color-cobalt)]" />
+        <Mark className="size-7" />
       </span>
       <div className="min-w-0 max-w-[92%] flex-1 space-y-2">
       {turn.banners.map((b) => (
@@ -74,7 +74,7 @@ export function Turn({
       {!turn.crisis && !turn.emergency && !turn.triage && (turn.text || turn.medicines || turn.status === 'streaming') ? (
         <div
           className={`rounded-2xl rounded-tl-md px-4 py-3.5 ${
-            refused ? 'border border-dashed border-line bg-white/[0.02] text-muted' : 'glass text-fg'
+            refused ? 'border border-dashed border-line bg-fg/[0.02] text-muted' : 'panel text-fg'
           }`}
         >
           {turn.text || turn.medicines ? (
@@ -104,7 +104,7 @@ function AnswerPending({ stage }: { stage?: string }) {
   return (
     <div aria-live="polite" className="space-y-2.5 py-0.5">
       <p className="font-mono text-xs">
-        <ShinyText text={`${stage ?? 'Thinking'}…`} color="#6670a0" shineColor="#e5ff1f" speed={1.8} />
+        <ShinyText text={`${stage ?? 'Thinking'}…`} color="#4a5db3" shineColor="#0a47e0" speed={1.8} />
       </p>
       <Skeleton className="h-3 w-[92%]" />
       <Skeleton className="h-3 w-[78%]" />
@@ -124,7 +124,7 @@ export function TurnSkeleton() {
           </div>
           <div className="flex gap-3">
             <Skeleton className="size-8 shrink-0 rounded-xl" />
-            <div className="glass flex-1 space-y-2.5 rounded-2xl p-4">
+            <div className="panel flex-1 space-y-2.5 rounded-2xl p-4">
               <Skeleton className="h-3 w-11/12" />
               <Skeleton className="h-3 w-4/5" />
               <Skeleton className="h-3 w-3/5" />
@@ -154,7 +154,7 @@ function Feedback({ messageId }: { messageId: string }) {
         type="button"
         aria-label="Helpful"
         onClick={() => send(1)}
-        className={`grid size-8 place-items-center rounded-lg transition hover:bg-white/5 hover:text-fg ${sent === 1 ? 'bg-accent/15 text-accent' : ''}`}
+        className={`grid size-8 place-items-center rounded-lg transition hover:bg-fg/5 hover:text-fg ${sent === 1 ? 'bg-accent/15 text-accent' : ''}`}
       >
         <ThumbsUp className="size-3.5" />
       </button>
@@ -162,7 +162,7 @@ function Feedback({ messageId }: { messageId: string }) {
         type="button"
         aria-label="Not helpful"
         onClick={() => send(-1)}
-        className={`grid size-8 place-items-center rounded-lg transition hover:bg-white/5 hover:text-fg ${sent === -1 ? 'bg-danger/15 text-danger' : ''}`}
+        className={`grid size-8 place-items-center rounded-lg transition hover:bg-fg/5 hover:text-fg ${sent === -1 ? 'bg-danger/15 text-danger' : ''}`}
       >
         <ThumbsDown className="size-3.5" />
       </button>

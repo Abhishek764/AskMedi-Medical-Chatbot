@@ -5,21 +5,21 @@ const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
 /** Shown instead of an answer when someone may be at risk. Copy is fixed server-side. */
 export function CrisisCard({ data }: { data: CrisisPayload }) {
   return (
-    <section role="alert" className="rounded-2xl border border-danger/50 bg-[#2a0d16]/90 p-5 text-rose-50 shadow-[0_0_40px_-12px_rgb(251_113_133/0.5)]">
-      <h3 className="font-semibold">You don't have to go through this alone</h3>
+    <section role="alert" className="rounded-2xl bg-accent p-6 text-accent-ink">
+      <h3 className="font-display text-lg font-extrabold">You don't have to go through this alone</h3>
       <p className="mt-1 text-sm leading-relaxed">{data.message}</p>
       <ul className="mt-3 space-y-2">
         {data.helplines.map((h) => (
           <li key={h.phone} className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <a
               href={tel(h.phone)}
-              className="btn btn-danger min-h-10 text-sm"
+              className="btn min-h-10 bg-accent-ink text-sm text-accent hover:bg-white"
             >
               Call {h.phone}
             </a>
             <span className="text-sm">
               {h.name}
-              {h.note ? <span className="text-rose-200/70"> · {h.note}</span> : null}
+              {h.note ? <span className="opacity-80"> · {h.note}</span> : null}
             </span>
           </li>
         ))}
@@ -36,12 +36,12 @@ export function CrisisCard({ data }: { data: CrisisPayload }) {
 
 export function EmergencyCard({ data }: { data: EmergencyPayload }) {
   return (
-    <section role="alert" className="rounded-2xl border border-warn/60 bg-[#2a1f05]/90 p-5 text-amber-50 shadow-[0_0_40px_-12px_rgb(251_191_36/0.5)]">
-      <h3 className="font-semibold">This may be a medical emergency</h3>
+    <section role="alert" className="rounded-2xl bg-danger p-6 text-white">
+      <h3 className="font-display text-lg font-extrabold">This may be a medical emergency</h3>
       <p className="mt-1 text-sm leading-relaxed">{data.message}</p>
       <a
         href={tel(data.number)}
-        className="btn mt-4 bg-warn text-[#2a1f05] hover:bg-amber-300"
+        className="btn mt-4 bg-white text-danger hover:bg-ink"
       >
         Call {data.number}
       </a>
@@ -56,7 +56,7 @@ export function SafetyBanner({ kind, phone }: { kind: 'crisis' | 'emergency'; ph
       ? 'If you are struggling, free, confidential help is available'
       : 'If symptoms are sudden or severe, call emergency services'
   return (
-    <p className="rounded-xl border border-line bg-white/[0.04] px-3 py-2 text-xs text-muted">
+    <p className="rounded-xl border border-line bg-fg/[0.04] px-3 py-2 text-xs text-muted">
       {text}
       {phone ? (
         <>

@@ -21,21 +21,21 @@ export function TriageCard(props: {
   }
 
   return (
-    <section className="glass rounded-2xl rounded-tl-md px-4 py-4">
+    <section className="panel rounded-2xl rounded-tl-md px-4 py-4">
       {q.intro ? <p className="mb-3 text-sm text-muted">{q.intro}</p> : null}
       <div className="flex items-center gap-3">
         <p className="eyebrow shrink-0">
           Question {q.step} of {q.total}
         </p>
-        <div aria-hidden className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+        <div aria-hidden className="h-1 flex-1 overflow-hidden rounded-full bg-fg/10">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-accent to-cobalt transition-[width] duration-500"
+            className="h-full rounded-full bg-accent transition-[width] duration-500"
             style={{ width: `${(q.step / q.total) * 100}%` }}
           />
         </div>
       </div>
       <h3 className="mt-3 font-semibold text-fg">{q.question}</h3>
-      {q.error ? <p className="mt-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-rose-200">{q.error}</p> : null}
+      {q.error ? <p className="mt-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{q.error}</p> : null}
       <div className="mt-3 flex flex-col gap-2" role={q.multi ? 'group' : 'radiogroup'} aria-label={q.question}>
         {q.options.map((o) => {
           const on = picked.includes(o.id)
@@ -49,7 +49,7 @@ export function TriageCard(props: {
               className={`flex min-h-11 items-center rounded-xl border px-3.5 py-2 text-left text-sm transition disabled:cursor-default disabled:opacity-50 ${
                 on
                   ? 'border-accent/60 bg-accent/10 text-fg'
-                  : 'border-line bg-white/[0.03] text-fg/90 hover:border-accent/40 hover:bg-white/[0.06]'
+                  : 'border-line bg-fg/[0.03] text-fg/90 hover:border-accent/40 hover:bg-fg/[0.06]'
               }`}
             >
               {q.multi ? (
@@ -100,7 +100,7 @@ export function MedicineCards({ data }: { data: MedicinesPayload }) {
     <section className="space-y-3">
       <h3 className="font-semibold text-fg">Non-prescription options for {data.symptom}</h3>
       {data.items.map((m) => (
-        <article key={m.name} className="rounded-xl border border-line bg-white/[0.03] p-4">
+        <article key={m.name} className="rounded-xl border border-line bg-fg/[0.03] p-4">
           <header className="flex flex-wrap items-baseline justify-between gap-2">
             <h4 className="font-semibold text-accent">
               {m.name}
@@ -141,7 +141,7 @@ export function MedicineCards({ data }: { data: MedicinesPayload }) {
         </ul>
       ) : null}
       {data.check_interactions ? (
-        <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-amber-100">
+        <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-fg">
           You take other regular medicines: ask a pharmacist to check for interactions before taking any of these.
         </p>
       ) : null}
