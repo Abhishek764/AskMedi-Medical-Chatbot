@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
+import DitherImage from '../components/DitherImage'
 import { DISCLAIMER, Logo, Mark } from '../components/Layout'
 import { gsap, MOTION_OK, useGSAP } from '../lib/motion'
 
@@ -93,7 +94,7 @@ export default function Landing() {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-7xl items-center gap-6 px-5 pt-6 sm:px-10 lg:grid-cols-[1fr_1.05fr] lg:pt-2">
+        <section className="mx-auto grid max-w-7xl items-center gap-6 px-5 pt-6 sm:px-10 lg:grid-cols-[1fr_1.05fr] lg:pt-2 pb-10">
           <div className="lg:pb-10">
             <p className="hero-line eyebrow eyebrow-rule">Health questions, answered</p>
             <h1 className="hero-line mt-6 font-display text-[2.75rem] font-extrabold leading-[0.98] tracking-[-0.035em] text-accent sm:text-6xl xl:text-7xl">
@@ -116,15 +117,8 @@ export default function Landing() {
               </Link>
             </div>
           </div>
-          <div className="hero-art mx-auto w-full max-w-[280px] sm:max-w-[380px] lg:max-w-[420px]">
-            <img
-              src="/art/heart-halftone.webp"
-              alt="Halftone illustration of a human heart"
-              width={587}
-              height={864}
-              fetchPriority="high"
-              className="block h-auto w-full"
-            />
+          <div className="hero-art mx-auto aspect-[640/937] w-full max-w-[280px] sm:max-w-[380px] lg:max-w-[420px]">
+            <DitherImage src="/art/heart-tone.jpg" alt="Stippled illustration of a human heart" dot={2} className="mx-auto" />
           </div>
         </section>
 
