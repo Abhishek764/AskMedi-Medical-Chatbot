@@ -273,7 +273,7 @@ export default function Chat() {
                 {error}
               </p>
             ) : null}
-            <div className="panel panel-lead flex items-end gap-2 rounded-2xl p-2 transition focus-within:border-accent/50">
+            <div className="panel panel-lead flex items-end gap-2 rounded-2xl p-2 focus-within:ring-1 focus-within:ring-accent">
               <textarea
                 ref={box}
                 value={input}
