@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { subscribeTheme } from '../lib/theme'
 
 /**
  * One-colour stipple of a greyscale image (Atkinson error diffusion), drawn in the ink colour on
@@ -26,8 +27,8 @@ export default function DitherImage({
     // Same-origin static assets only: a cross-origin image would taint the canvas (and has no business here).
     if (!canvas || !ctx || !/^\/(?!\/)[\w\-./]+$/.test(src)) return
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const ink = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim()
-    const [r, g, b] = hex(ink)
+    const inkRgb = () => hex(getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim())
+    let [r, g, b] = inkRgb()
     const img = new Image()
     let raf = 0
     let lastCols = 0
@@ -114,6 +115,12 @@ export default function DitherImage({
       raf = requestAnimationFrame(step)
     }
 
+    // Theme switch: redraw the same grain in the new ink, without the develop animation.
+    const unsubscribe = subscribeTheme(() => {
+      ;[r, g, b] = inkRgb()
+      lastCols = 0
+      render()
+    })
     const ro = new ResizeObserver(render)
     img.onload = () => {
       render()
@@ -123,6 +130,7 @@ export default function DitherImage({
 
     return () => {
       cancelAnimationFrame(raf)
+      unsubscribe()
       ro.disconnect()
       img.onload = null
     }

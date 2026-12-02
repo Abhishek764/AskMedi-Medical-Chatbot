@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { gsap, MOTION_OK, useGSAP } from '../lib/motion'
+import { ThemeToggle } from './ThemeToggle'
 
 export const DISCLAIMER =
   'AskMedi gives general health information from cited sources. It is not medical advice, a diagnosis or a prescription. In an emergency, call your local emergency number.'
@@ -90,6 +91,7 @@ export function CardPage({ title, subtitle, children }: { title: string; subtitl
   )
   return (
     <main className="relative grid min-h-dvh place-items-center px-4 py-10">
+      <ThemeToggle className="absolute right-4 top-4" />
       <div ref={root} className="w-full max-w-md">
         <div className="cp-logo mb-8 flex justify-center">
           <Logo />
@@ -147,6 +149,7 @@ export function PageHeader({ children }: { children?: ReactNode }) {
     <header className="bar sticky top-0 z-30 flex items-center justify-between border-b px-4 py-3 sm:px-6">
       <Logo to="/chat" />
       <nav className="flex items-center gap-2 text-sm">
+        <ThemeToggle />
         {children}
         <Link to="/chat" className="btn btn-ghost min-h-9 px-4 text-sm">
           Back to chat

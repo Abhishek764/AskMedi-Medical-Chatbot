@@ -19,6 +19,7 @@ import { api } from '../api/client'
 import { ApiError, type Conversation } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { DISCLAIMER, Logo, Mark, Skeleton, TopProgress } from '../components/Layout'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { gsap, MOTION_OK, useGSAP } from '../lib/motion'
 import { Turn, TurnSkeleton, type TurnModel } from '../components/Turn'
 import { applyEvent, pendingAssistant, turnsFromMessages, userTurn } from '../components/turns'
@@ -158,9 +159,12 @@ export default function Chat() {
       >
         <div className="flex items-center justify-between p-4">
           <Logo to="/chat" />
-          <button className="btn min-h-10 px-2 text-muted hover:text-fg md:hidden" onClick={close} aria-label="Close menu">
-            <X className="size-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <button className="btn min-h-10 px-2 text-muted hover:text-fg md:hidden" onClick={close} aria-label="Close menu">
+              <X className="size-5" />
+            </button>
+          </div>
         </div>
         <Link to="/chat" onClick={close} className="btn btn-ghost mx-4 justify-start">
           <MessageSquarePlus className="size-4 text-accent" aria-hidden />
@@ -241,6 +245,7 @@ export default function Chat() {
             <Menu className="size-5" />
           </button>
           <Logo to="/chat" />
+          <ThemeToggle className="ml-auto" />
         </header>
 
         <div className="flex-1 overflow-y-auto">

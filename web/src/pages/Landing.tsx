@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import DitherImage from '../components/DitherImage'
 import { DISCLAIMER, Logo, Mark } from '../components/Layout'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { gsap, MOTION_OK, useGSAP } from '../lib/motion'
 
 const POINTS = [
@@ -83,6 +84,7 @@ export default function Landing() {
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-6 sm:px-10">
         <Logo />
         <nav className="flex items-center gap-2 text-sm sm:gap-4">
+          <ThemeToggle />
           <Link to="/login" className="whitespace-nowrap px-2 font-semibold text-fg hover:underline">
             Sign in
           </Link>

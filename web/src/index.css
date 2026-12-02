@@ -64,6 +64,38 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Dark theme: the same two inks swapped. Cobalt night for the page, neon yellow for the ink. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #070d2e;
+  --color-ink-2: #0f1a4d;
+  --color-fg: #f5f3c4;
+  --color-muted: #d9d58c;
+  --color-faint: #aba86e;
+  --color-line: rgb(243 240 50 / 0.22);
+  --color-accent: #f3f032;
+  --color-accent-strong: #fdfb7a;
+  --color-accent-ink: #070d2e;
+  --color-danger: #ff6b81;
+  --color-danger-strong: #ff8d9e;
+  --color-on-danger: #1a0508;
+  --color-warn: #f5f3c4;
+  --color-tint: rgb(243 240 50 / 0.08);
+  --color-tint-strong: rgb(243 240 50 / 0.16);
+}
+
+/* Sky used by the theme switch. Fixed colours: the theme swaps while the sky is on screen. */
+:root {
+  --sky-night: #070d2e;
+  --sky-night-high: #0b1a6b;
+  --sky-day: #f3f032;
+  --sky-horizon: #ff9a3d;
+  --sky-dawn: #ffcf5a;
+  --sky-sun: #fff6b8;
+  --sky-sun-rim: #ffd24a;
+  --sky-star: #f5f3c4;
+}
+
 html {
   background-color: var(--color-ink);
   color: var(--color-fg);
@@ -189,6 +221,76 @@ body {
     border-radius: 0.5rem;
     background: var(--color-tint-strong);
     animation: var(--animate-shimmer);
+  }
+
+  /* Theme switch: a quiet round button; the icon turns as the theme flips. */
+  .theme-toggle {
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .theme-toggle:hover {
+    background: var(--color-tint);
+  }
+  .theme-toggle:active {
+    background: var(--color-tint-strong);
+  }
+  .theme-toggle svg {
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .theme-toggle:hover svg {
+    transform: rotate(-20deg);
+  }
+
+  /* Sunrise / sunset overlay (built in lib/theme.ts). */
+  .sky {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .sky-layer {
+    position: absolute;
+    inset: 0;
+  }
+  .sky-night {
+    background: linear-gradient(to bottom, var(--sky-night) 0%, var(--sky-night-high) 70%, var(--sky-night) 100%);
+  }
+  .sky-glow {
+    background:
+      radial-gradient(120% 60% at 50% 78%, var(--sky-dawn) 0%, transparent 60%),
+      linear-gradient(to top, var(--sky-horizon) 0%, var(--sky-dawn) 22%, var(--sky-night-high) 70%);
+  }
+  .sky-day {
+    background: var(--sky-day);
+  }
+  .sky-star {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    border-radius: 9999px;
+    background: var(--sky-star);
+  }
+  .sky-sun {
+    position: absolute;
+    top: 0;
+    width: 28vmin;
+    height: 28vmin;
+    margin-left: -14vmin;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 50% 45%, var(--sky-sun) 0%, var(--sky-sun-rim) 70%);
+    box-shadow:
+      0 0 0 3vmin color-mix(in srgb, var(--sky-sun-rim) 35%, transparent),
+      0 0 0 7vmin color-mix(in srgb, var(--sky-sun-rim) 18%, transparent);
+  }
+  /* Everything below the horizon line hides the sun as it sinks. */
+  .sky-horizon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 78vh;
+    bottom: 0;
+    background: linear-gradient(to bottom, var(--sky-horizon), var(--sky-night) 140%);
+    border-top: 2px solid var(--sky-sun-rim);
   }
 
   /* Small label (sidebar groups, "Sources", step counters): body face, a step down, sentence case. */
