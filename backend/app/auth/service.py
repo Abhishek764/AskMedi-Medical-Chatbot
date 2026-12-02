@@ -88,7 +88,10 @@ class AuthService:
 
     async def login(self, email: str, password: str) -> tuple[User, TokenPair]:
         user = await self.s.scalar(select(User).where(User.email == email.strip().lower()))
-        if not await verify_password_async(password, user.password_hash if user else None) or user is None:
+        if (
+            not await verify_password_async(password, user.password_hash if user else None)
+            or user is None
+        ):
             raise Unauthorized("Email or password is incorrect.", code="invalid_credentials")
         if needs_rehash(user.password_hash):
             user.password_hash = await hash_password_async(password)  # bcrypt (v1) -> argon2id
