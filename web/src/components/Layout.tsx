@@ -1,20 +1,18 @@
-import { lazy, Suspense, useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { gsap, MOTION_OK, useGSAP } from '../lib/motion'
-
-// WebGL background: loaded on its own so the chat screen never pays for it.
-const Silk = lazy(() => import('./reactbits/Silk'))
 
 export const DISCLAIMER =
   'AskMedi gives general health information from cited sources. It is not medical advice, a diagnosis or a prescription. In an emergency, call your local emergency number.'
 
-/** The [+] mark: a medical cross held in citation brackets — every answer has a source. */
+/** The answer bubble: a chat bubble with a negative-space medical cross — every reply is health information. */
 export function Mark({ className = 'size-7' }: { className?: string }) {
   return (
     <svg viewBox="0 0 256 256" aria-hidden className={className}>
       <path
         fill="currentColor"
-        d="M76 44H28V212H76V188H52V68H76ZM180 44H228V212H180V188H204V68H180ZM110 84H146V110H172V146H146V172H110V146H84V110H110Z"
+        fillRule="evenodd"
+        d="M28 228V92a64 64 0 0 1 64-64h72a64 64 0 0 1 64 64v72a64 64 0 0 1-64 64ZM106 68v38H68v44h38v38h44v-38h38v-44h-38V68Z"
       />
     </svg>
   )
@@ -22,57 +20,10 @@ export function Mark({ className = 'size-7' }: { className?: string }) {
 
 export function Logo({ to = '/' }: { to?: string }) {
   return (
-    <Link to={to} className="group flex items-center gap-2.5 rounded-lg" aria-label="AskMedi home">
-      <span className="glass grid size-9 place-items-center rounded-xl text-accent transition-transform group-hover:-rotate-3">
-        <Mark className="size-5" />
-      </span>
-      <span className="font-display text-[1.05rem] font-semibold tracking-tight text-fg">
-        Ask<span className="text-accent">Medi</span>
-      </span>
+    <Link to={to} className="flex items-center gap-2 rounded-md text-accent" aria-label="AskMedi home">
+      <Mark className="size-8" />
+      <span className="font-display text-lg font-extrabold tracking-tight">AskMedi</span>
     </Link>
-  )
-}
-
-/** Slow matte-green silk behind marketing and auth screens, sunk into black at the edges. */
-export function Backdrop({ strength = 0.75 }: { strength?: number }) {
-  return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <Suspense fallback={null}>
-        <div className="absolute inset-0" style={{ opacity: strength }}>
-          <Silk color="#0f2a19" sheenColor="#4ade80" speed={3} scale={1.1} sheen={0.45} glow={0.25} noiseIntensity={1.2} rotation={-0.25} />
-        </div>
-      </Suspense>
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,transparent_10%,var(--color-ink)_80%)]" />
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-ink/20 to-ink" />
-    </div>
-  )
-}
-
-/**
- * SVG lens used by .glass-liquid (Chromium): low-frequency noise displaces whatever sits behind
- * the glass, so edges bend like light through a thick pane of liquid glass.
- */
-export function LiquidFilter() {
-  return (
-    <svg aria-hidden width="0" height="0" className="absolute">
-      <filter id="liquid-refract" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.01" numOctaves="2" seed="11" result="noise" />
-        <feGaussianBlur in="noise" stdDeviation="3" result="soft" />
-        <feDisplacementMap in="SourceGraphic" in2="soft" scale="42" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </svg>
-  )
-}
-
-/** Animated ambient light behind app screens (chat, settings): cheap CSS, no WebGL. */
-export function Ambient() {
-  return (
-    <div aria-hidden className="ambient">
-      <div className="grid" />
-      <div className="orb orb-a" />
-      <div className="orb orb-b" />
-      <div className="orb orb-c" />
-    </div>
   )
 }
 
@@ -83,11 +34,11 @@ export function TopProgress({ active }: { active: boolean }) {
       role="progressbar"
       aria-hidden={!active}
       aria-label="Loading"
-      className={`pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden transition-opacity duration-300 ${
+      className={`pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] overflow-hidden transition-opacity duration-300 ${
         active ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      <div className="h-full w-full origin-left animate-progress bg-gradient-to-r from-transparent via-accent to-lime shadow-[0_0_12px_var(--color-accent)]" />
+      <div className="h-full w-full origin-left animate-progress bg-accent" />
     </div>
   )
 }
@@ -100,11 +51,10 @@ export function Skeleton({ className = '' }: { className?: string }) {
 export function AppSkeleton() {
   return (
     <div className="flex h-dvh" aria-busy="true" aria-label="Loading AskMedi">
-      <Ambient />
       <TopProgress active />
       <aside className="hidden w-72 flex-col gap-3 border-r border-line p-4 md:flex">
         <Skeleton className="h-9 w-32" />
-        <Skeleton className="mt-2 h-11 w-full rounded-xl" />
+        <Skeleton className="mt-2 h-11 w-full rounded-full" />
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} className="h-8" />
         ))}
@@ -122,7 +72,7 @@ export function AppSkeleton() {
   )
 }
 
-/** Centered glass card used by sign-in, sign-up and consent screens. */
+/** Centered card used by sign-in, sign-up and consent screens. */
 export function CardPage({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   useGSAP(
@@ -131,9 +81,8 @@ export function CardPage({ title, subtitle, children }: { title: string; subtitl
       mm.add(MOTION_OK, () => {
         gsap
           .timeline({ defaults: { ease: 'power3.out' } })
-          .from('.cp-logo', { y: -16, autoAlpha: 0, duration: 0.6 })
-          .from('.cp-card', { y: 40, rotationX: 14, transformPerspective: 900, autoAlpha: 0, duration: 0.9, ease: 'expo.out' }, '-=0.3')
-          .from('.cp-card label, .cp-card button, .cp-card p', { y: 10, autoAlpha: 0, stagger: 0.04, duration: 0.4 }, '-=0.5')
+          .from('.cp-logo', { y: -10, autoAlpha: 0, duration: 0.5 })
+          .from('.cp-card', { y: 20, autoAlpha: 0, duration: 0.6 }, '-=0.25')
       })
       return () => mm.revert()
     },
@@ -141,17 +90,16 @@ export function CardPage({ title, subtitle, children }: { title: string; subtitl
   )
   return (
     <main className="relative grid min-h-dvh place-items-center px-4 py-10">
-      <Backdrop strength={0.6} />
       <div ref={root} className="w-full max-w-md">
         <div className="cp-logo mb-8 flex justify-center">
           <Logo />
         </div>
-        <section className="cp-card glass glass-liquid rounded-3xl p-7 sm:p-8">
-          <h1 className="font-display text-xl font-semibold tracking-tight">{title}</h1>
+        <section className="cp-card panel panel-lead rounded-md p-7 sm:p-8">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">{title}</h1>
           {subtitle ? <p className="mt-1.5 text-sm text-muted">{subtitle}</p> : null}
           <div className="mt-6">{children}</div>
         </section>
-        <p className="mt-6 text-center text-xs leading-relaxed text-faint">{DISCLAIMER}</p>
+        <p className="mt-6 text-balance text-center text-sm leading-relaxed text-fg">{DISCLAIMER}</p>
       </div>
     </main>
   )
@@ -168,7 +116,7 @@ export function Field(props: {
 }) {
   return (
     <label className="block">
-      <span className="text-sm font-medium text-fg">{props.label}</span>
+      <span className="text-sm font-semibold text-fg">{props.label}</span>
       {props.hint ? <span className="ml-1.5 text-xs text-faint">{props.hint}</span> : null}
       <input
         required
@@ -185,7 +133,7 @@ export function Field(props: {
 
 export function ErrorText({ error }: { error: string | null }) {
   return error ? (
-    <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-rose-200">
+    <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
       {error}
     </p>
   ) : null
@@ -196,17 +144,14 @@ export const primaryButton = 'btn btn-primary w-full'
 /** Slim top bar for secondary pages (settings, policies, dashboard). */
 export function PageHeader({ children }: { children?: ReactNode }) {
   return (
-    <>
-    <Ambient />
-    <header className="glass glass-strong sticky top-0 z-30 flex items-center justify-between rounded-none border-x-0 border-t-0 px-4 py-3 sm:px-6">
+    <header className="bar sticky top-0 z-30 flex items-center justify-between border-b px-4 py-3 sm:px-6">
       <Logo to="/chat" />
       <nav className="flex items-center gap-2 text-sm">
         {children}
-        <Link to="/chat" className="btn btn-ghost min-h-9 px-3 text-sm">
+        <Link to="/chat" className="btn btn-ghost min-h-9 px-4 text-sm">
           Back to chat
         </Link>
       </nav>
     </header>
-    </>
   )
 }

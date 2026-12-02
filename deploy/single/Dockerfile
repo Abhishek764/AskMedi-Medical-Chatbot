@@ -33,7 +33,7 @@ COPY --from=web --chown=askmedi:askmedi /web/dist /app/web
 COPY --chown=askmedi:askmedi data/policies /app/policies
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=7860 \
     FASTEMBED_CACHE_PATH=/app/models \
-    ENV=prod DB_AUTO_CREATE=false ALLOW_INPROCESS_KV=true \
+    ENV=prod DB_AUTO_CREATE=false ALLOW_INPROCESS_KV=true INPROCESS_MAINTENANCE=true \
     WEB_DIST_DIR=/app/web POLICIES_DIR=/app/policies \
     EMBEDDINGS_PROVIDER=fastembed RERANK_PROVIDER=fastembed \
     QDRANT_COLLECTION=corpus-v1 LLM_PROVIDER=auto GUARDRAILS_PROVIDER=builtin

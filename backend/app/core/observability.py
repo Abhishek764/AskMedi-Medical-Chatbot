@@ -33,6 +33,7 @@ def init_sentry(settings: Settings) -> bool:
         send_default_pii=False,
         traces_sample_rate=settings.sentry_traces_sample_rate,
         max_request_body_size="never",
+        include_local_variables=False,
         before_send=_scrub,  # type: ignore[arg-type]
     )
     return True

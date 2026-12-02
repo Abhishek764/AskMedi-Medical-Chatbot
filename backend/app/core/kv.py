@@ -22,9 +22,21 @@ class KV(Protocol):
 
 
 class InMemoryKV:
+    SWEEP_EVERY = 1024  # writes between sweeps of expired keys
+
     def __init__(self, clock: callable = time.monotonic) -> None:  # type: ignore[valid-type]
         self._data: dict[str, tuple[str, float | None]] = {}
         self._clock = clock
+        self._writes = 0
+
+    def _maybe_sweep(self) -> None:
+        """Keys expire lazily on read; windowed keys are never read again, so sweep them."""
+        self._writes += 1
+        if self._writes % self.SWEEP_EVERY:
+            return
+        now = self._clock()
+        for key in [k for k, (_, exp) in self._data.items() if exp is not None and now >= exp]:
+            del self._data[key]
 
     def _alive(self, key: str) -> tuple[str, float | None] | None:
         item = self._data.get(key)
@@ -41,10 +53,12 @@ class InMemoryKV:
         return item[0] if item else None
 
     async def set(self, key: str, value: str, ttl_seconds: int | None = None) -> None:
+        self._maybe_sweep()
         expires = self._clock() + ttl_seconds if ttl_seconds else None
         self._data[key] = (value, expires)
 
     async def incr(self, key: str, ttl_seconds: int) -> int:
+        self._maybe_sweep()
         item = self._alive(key)
         if item is None:
             self._data[key] = ("1", self._clock() + ttl_seconds)

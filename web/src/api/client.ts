@@ -125,18 +125,18 @@ export class ApiClient {
     })
 
   listConversations = () => this.json<Conversation[]>('/v1/conversations?limit=50')
-  getConversation = (id: string) => this.json<ConversationDetail>(`/v1/conversations/${id}`)
+  getConversation = (id: string) => this.json<ConversationDetail>(`/v1/conversations/${encodeURIComponent(id)}`)
   createConversation = () =>
     this.json<Conversation>('/v1/conversations', { method: 'POST', body: '{}' })
   renameConversation = (id: string, title: string) =>
-    this.json<Conversation>(`/v1/conversations/${id}`, {
+    this.json<Conversation>(`/v1/conversations/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify({ title }),
     })
   deleteConversation = (id: string) =>
-    this.json<void>(`/v1/conversations/${id}`, { method: 'DELETE' })
+    this.json<void>(`/v1/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' })
   sendFeedback = (messageId: string, rating: 1 | -1, reason?: string) =>
-    this.json<void>(`/v1/messages/${messageId}/feedback`, {
+    this.json<void>(`/v1/messages/${encodeURIComponent(messageId)}/feedback`, {
       method: 'POST',
       body: JSON.stringify({ rating, reason }),
     })
@@ -163,7 +163,7 @@ export class ApiClient {
     signal?: AbortSignal,
   ): AsyncGenerator<ChatEvent> {
     const body = typeof input === 'string' ? { question: input } : { triage: input }
-    const res = await this.request(`/v1/conversations/${conversationId}/messages`, {
+    const res = await this.request(`/v1/conversations/${encodeURIComponent(conversationId)}/messages`, {
       method: 'POST',
       body: JSON.stringify(body),
       signal,

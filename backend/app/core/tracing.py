@@ -37,6 +37,8 @@ from typing import TYPE_CHECKING, Any
 from opentelemetry import context as otel_context
 from opentelemetry import trace as otel_trace
 
+from app.guards.pii import redact
+
 if TYPE_CHECKING:
     from fastapi import FastAPI
     from sqlalchemy.ext.asyncio import AsyncEngine
@@ -116,8 +118,8 @@ def enabled() -> bool:
 
 
 def text(value: str) -> str | dict[str, int]:
-    """The text itself when TRACE_CONTENT=true, otherwise only its length."""
-    return value if _state.content else {"chars": len(value)}
+    """The PII-redacted text when TRACE_CONTENT=true, otherwise only its length."""
+    return redact(value).text if _state.content else {"chars": len(value)}
 
 
 def _otel_attrs(prefix: str, data: dict[str, Any]) -> dict[str, Any]:

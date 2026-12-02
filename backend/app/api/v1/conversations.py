@@ -28,6 +28,7 @@ from app.core.logging import log_event
 from app.core.metrics import record_answer
 from app.core.ratelimit import enforce_daily_quota, enforce_limit
 from app.db.models import (
+    AuditLog,
     Citation,
     Conversation,
     Feedback,
@@ -59,7 +60,24 @@ async def _owned(session, user: User, conversation_id: uuid.UUID, *, load: bool 
 
 
 @router.post("/conversations", response_model=ConversationOut, status_code=201)
-async def create_conversation(body: ConversationIn, user: CurrentUser, session: SessionDep):
+async def create_conversation(
+    body: ConversationIn,
+    user: CurrentUser,
+    session: SessionDep,
+    settings: SettingsDep,
+    container: ContainerDep,
+):
+    await enforce_limit(
+        container.kv, f"conv:create:{user.id}", settings.conversation_create_per_hour, 3600
+    )
+    owned = await session.scalar(
+        select(func.count()).select_from(Conversation).where(Conversation.user_id == user.id)
+    )
+    if (owned or 0) >= settings.max_conversations_per_user:
+        raise AppError(
+            "You have reached the maximum number of saved chats. Delete an old chat to start a new one.",
+            code="conversation_cap",
+        )
     conv = Conversation(user_id=user.id, title=(body.title or "New chat")[:200])
     session.add(conv)
     await session.commit()
@@ -101,11 +119,14 @@ async def rename_conversation(
 
 @router.delete("/conversations/{conversation_id}", status_code=204)
 async def delete_conversation(
-    conversation_id: uuid.UUID, user: CurrentUser, session: SessionDep
+    conversation_id: uuid.UUID, user: CurrentUser, session: SessionDep, container: ContainerDep
 ) -> Response:
     conv = await _owned(session, user, conversation_id)
     await session.delete(conv)
+    # Tombstone (id only): re-running the v1 migration must not bring the chat back.
+    session.add(AuditLog(actor_id=user.id, action="conversation.delete", target=str(conv.id)))
     await session.commit()
+    await container.kv.delete(f"triage:{conv.id}")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -149,7 +170,7 @@ async def ask(
     else:
         shown = _answer_labels(triage_state, body.triage.step, body.triage.choices)
 
-    history = [m.content for m in conv.messages if m.role == "user" and m.content][-3:]
+    history = [redact(m.content).text for m in conv.messages if m.role == "user" and m.content][-3:]
     if not conv.messages:
         conv.title = redact(shown).text[:60]
     user_msg = Message(conversation_id=conv.id, role="user", content=shown)

@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     # Single-instance free hosting (one process, e.g. a Hugging Face Space): accept the
     # in-process KV outside dev. Rate limits and quotas then reset on restart.
     allow_inprocess_kv: bool = False
+    # Single-container deploys run no arq worker: purge expired tokens inside the API process.
+    inprocess_maintenance: bool = False
+    # Largest accepted request body; JSON bodies here are a few KB at most.
+    max_request_body_bytes: int = 64 * 1024
+    registrations_per_ip_per_day: int = 20
+    answer_cache_writes_per_hour: int = 500
     # Built web app (web/dist) to serve at "/" from this process: one origin, no CORS.
     web_dist_dir: str | None = None
     db_auto_create: bool = True  # create tables at startup (dev/test); False in prod
@@ -54,6 +60,8 @@ class Settings(BaseSettings):
     daily_question_quota: int = 50
     max_question_chars: int = 1000
     max_turns_per_conversation: int = 40
+    max_conversations_per_user: int = 200
+    conversation_create_per_hour: int = 30
 
     # Retrieval
     qdrant_url: str | None = None  # None -> embedded local mode

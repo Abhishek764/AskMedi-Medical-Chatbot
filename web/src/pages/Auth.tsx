@@ -41,11 +41,11 @@ export function Login() {
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-      <div className="mt-5 flex justify-between text-sm">
-        <Link to="/forgot" className="link">
+      <div className="mt-5 flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm">
+        <Link to="/forgot" className="link whitespace-nowrap">
           Forgot password?
         </Link>
-        <Link to="/register" className="link">
+        <Link to="/register" className="link whitespace-nowrap">
           Create an account
         </Link>
       </div>
@@ -117,7 +117,7 @@ export function ConsentBoxes(props: {
   setAccept: (v: boolean) => void
 }) {
   return (
-    <div className="space-y-3 rounded-xl border border-line bg-white/[0.03] p-3 text-sm text-muted">
+    <div className="space-y-3 rounded-xl border border-line bg-fg/[0.03] p-3 text-sm text-muted">
       <label className="flex cursor-pointer gap-2.5 leading-snug">
         <input type="checkbox" className="mt-0.5 shrink-0" checked={props.adult} onChange={(e) => props.setAdult(e.target.checked)} />
         I am 18 or older.

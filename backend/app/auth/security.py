@@ -7,6 +7,7 @@ import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import anyio
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
@@ -37,6 +38,30 @@ def verify_password(password: str, password_hash: str | None) -> bool:
         return _hasher.verify(password_hash or _DUMMY_HASH, password) and password_hash is not None
     except (VerifyMismatchError, InvalidHashError):
         return False
+
+
+# argon2id is memory-hard (64 MiB per call by default), so hashing runs in worker threads
+# behind its own small limiter: it never blocks the event loop, and a burst of password
+# requests cannot multiply that memory across anyio's default 40-thread pool.
+_HASH_SLOTS = 2
+_limiter: anyio.CapacityLimiter | None = None
+
+
+def _hash_limiter() -> anyio.CapacityLimiter:
+    global _limiter
+    if _limiter is None:
+        _limiter = anyio.CapacityLimiter(_HASH_SLOTS)
+    return _limiter
+
+
+async def hash_password_async(password: str) -> str:
+    return await anyio.to_thread.run_sync(hash_password, password, limiter=_hash_limiter())
+
+
+async def verify_password_async(password: str, password_hash: str | None) -> bool:
+    return await anyio.to_thread.run_sync(
+        verify_password, password, password_hash, limiter=_hash_limiter()
+    )
 
 
 def needs_rehash(password_hash: str) -> bool:
