@@ -52,7 +52,9 @@ services:
       - key: TRUST_CLOUDFLARE_IP_HEADER
         value: "false"
       - key: FORWARDED_ALLOW_IPS
-        value: "*"            # Render's proxy terminates TLS; the container is not reachable directly
+        # Trust X-Forwarded-For only from the platform proxy's private hop, never "*": with "*"
+        # a client-supplied header picks the IP that keys the auth rate limit.
+        value: "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
 
   - type: worker
     name: askmedi-worker

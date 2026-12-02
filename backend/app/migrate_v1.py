@@ -3,7 +3,8 @@
     uv run python -m app.migrate_v1 --source "postgresql+asyncpg://user:pass@host/v1db"
     uv run python -m app.migrate_v1 --source "sqlite+aiosqlite:///../instance/askmedi.db" --dry-run
 
-- v1 integer ids become deterministic UUIDs, so re-running is safe (existing rows are skipped).
+- v1 integer ids become deterministic UUIDs, so re-running is safe: existing rows are skipped,
+  and an account or chat deleted in v2 (audit-log tombstone) is never brought back.
 - bcrypt password hashes are kept; they are upgraded to argon2id on each user's next login.
 - Migrated users have no age/disclaimer record, so they must confirm both before chatting.
 - v1 answers had no citations or safety checks: they are imported with status "complete" and
@@ -18,7 +19,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.db.models import AuditLog, Conversation, Message, MessageStatus, User
@@ -75,10 +76,23 @@ async def migrate(
         await src.dispose()
 
     async with target() as s:
+        # Anything deleted in v2 stays deleted: an account or chat whose deterministic id has a
+        # deletion tombstone is never re-imported, even though its row is now absent.
+        deleted = set(
+            await s.scalars(
+                select(AuditLog.target).where(
+                    AuditLog.action.in_(("user.delete", "conversation.delete")),
+                    AuditLog.target.is_not(None),
+                )
+            )
+        )
         known_users: set[uuid.UUID] = set()
         for uid, email, pw_hash, created in users:
             new_id = v1_uuid("user", uid)
             email_n = str(email).strip().lower()
+            if str(new_id) in deleted:
+                report.users_skipped += 1
+                continue
             exists = await s.get(User, new_id)
             taken = await s.scalar(
                 text("SELECT 1 FROM users WHERE email = :e").bindparams(e=email_n)
@@ -106,6 +120,8 @@ async def migrate(
         for cid, uid, title, created in convs:
             new_id, owner = v1_uuid("conversation", cid), v1_uuid("user", uid)
             if owner not in known_users:
+                continue
+            if str(new_id) in deleted:
                 continue
             known_convs.add(new_id)
             if await s.get(Conversation, new_id):

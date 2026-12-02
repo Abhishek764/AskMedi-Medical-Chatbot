@@ -22,6 +22,7 @@ from app.api.v1.schemas import (
 )
 from app.auth.service import AuthService
 from app.core.errors import Conflict, NotFound
+from app.core.ratelimit import enforce_limit
 from app.db.models import (
     AuditLog,
     Conversation,
@@ -62,6 +63,8 @@ async def delete_me(
     container: ContainerDep,
     response: Response,
 ) -> Response:
+    # Each attempt runs a password hash check; cap it so it is neither a guessing oracle nor a CPU lever.
+    await enforce_limit(container.kv, f"delete:user:{user.id}", 5, 3600)
     await AuthService(session, settings, container.mailer).delete_account(user, body.password)
     response.delete_cookie(REFRESH_COOKIE, path="/v1/auth")
     response.status_code = status.HTTP_204_NO_CONTENT

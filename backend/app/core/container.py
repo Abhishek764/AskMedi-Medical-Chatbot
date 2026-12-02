@@ -101,6 +101,7 @@ class Container:
             else self.reranker.default_threshold,
             groundedness_threshold=settings.groundedness_threshold,
             kv=self.kv,
+            cache_writes_per_hour=settings.answer_cache_writes_per_hour,
             corpus_tag=settings.qdrant_collection,
             medicine=MedicineCheck(self.store, self.retriever),
             rails=build_rails(settings),

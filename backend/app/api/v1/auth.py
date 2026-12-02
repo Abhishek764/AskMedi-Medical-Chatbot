@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Response, status
+from fastapi import APIRouter, Cookie, Depends, Request, Response, status
 
-from app.api.deps import ContainerDep, SessionDep, SettingsDep, ip_rate_limit
+from app.api.deps import ContainerDep, SessionDep, SettingsDep, client_ip, ip_rate_limit
 from app.api.v1.schemas import (
     AuthOut,
     LoginIn,
@@ -21,6 +21,7 @@ from app.api.v1.schemas import (
 from app.auth.service import AuthService, TokenPair
 from app.core.config import Settings
 from app.core.errors import Unauthorized
+from app.core.ratelimit import enforce_limit
 from app.db.models import User
 
 REFRESH_COOKIE = "askmedi_refresh"
@@ -66,7 +67,21 @@ ServiceDep = Annotated[AuthService, Depends(_service)]
 
 
 @router.post("/register", response_model=AuthOut, status_code=status.HTTP_201_CREATED)
-async def register(body: RegisterIn, svc: ServiceDep, response: Response, settings: SettingsDep):
+async def register(
+    body: RegisterIn,
+    svc: ServiceDep,
+    request: Request,
+    response: Response,
+    settings: SettingsDep,
+    container: ContainerDep,
+):
+    # Each account gets its own daily question quota, so new accounts per address are capped.
+    await enforce_limit(
+        container.kv,
+        f"register:ip:{client_ip(request, settings)}",
+        settings.registrations_per_ip_per_day,
+        86400,
+    )
     user, pair = await svc.register(body.email, body.password)
     return AuthOut(user=user_out(user), tokens=_tokens(pair, response, settings))
 

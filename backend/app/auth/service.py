@@ -12,11 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.email import EmailSender, OutgoingEmail
 from app.auth.security import (
     create_access_token,
-    hash_password,
+    hash_password_async,
     needs_rehash,
     new_opaque_token,
     token_digest,
-    verify_password,
+    verify_password_async,
 )
 from app.core.config import Settings
 from app.core.errors import AppError, Conflict, Unauthorized
@@ -74,7 +74,7 @@ class AuthService:
         now = _now()
         user = User(
             email=email,
-            password_hash=hash_password(password),
+            password_hash=await hash_password_async(password),
             age_attested_at=now,
             disclaimer_accepted_at=now,
         )
@@ -88,10 +88,10 @@ class AuthService:
 
     async def login(self, email: str, password: str) -> tuple[User, TokenPair]:
         user = await self.s.scalar(select(User).where(User.email == email.strip().lower()))
-        if not verify_password(password, user.password_hash if user else None) or user is None:
+        if not await verify_password_async(password, user.password_hash if user else None) or user is None:
             raise Unauthorized("Email or password is incorrect.", code="invalid_credentials")
         if needs_rehash(user.password_hash):
-            user.password_hash = hash_password(password)  # bcrypt (v1) -> argon2id
+            user.password_hash = await hash_password_async(password)  # bcrypt (v1) -> argon2id
         pair = await self._issue(user)
         await self.s.commit()
         return user, pair
@@ -194,14 +194,14 @@ class AuthService:
         user = await self.s.get(User, row.user_id)
         if user is None:
             raise AppError("This link is invalid or has expired.", code="invalid_token")
-        user.password_hash = hash_password(new_password)
+        user.password_hash = await hash_password_async(new_password)
         await self._revoke_all(user.id)
         self.s.add(AuditLog(actor_id=user.id, action="user.password_reset"))
         await self.s.commit()
 
     # -- deletion -------------------------------------------------------------
     async def delete_account(self, user: User, password: str) -> None:
-        if not verify_password(password, user.password_hash):
+        if not await verify_password_async(password, user.password_hash):
             raise Unauthorized("Password is incorrect.", code="invalid_credentials")
         self.s.add(AuditLog(actor_id=None, action="user.delete", target=str(user.id)))
         await self.s.delete(user)  # cascades conversations, messages, tokens, feedback

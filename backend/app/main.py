@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
+import logging
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -15,11 +17,28 @@ from fastapi.responses import FileResponse
 
 from app.api.v1.router import api_router
 from app.core import tracing
+from app.core.bodylimit import BodySizeLimit
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging, request_id_var
 from app.core.metrics import HTTP_LATENCY, HTTP_REQUESTS, render
 from app.core.observability import init_sentry
+
+_log = logging.getLogger(__name__)
+_MAINTENANCE_EVERY_SECONDS = 6 * 3600
+
+
+async def _maintenance_loop(container: object) -> None:
+    """Token purge for deploys with no arq worker (single container)."""
+    from app.worker import purge_expired_tokens
+
+    while True:
+        try:
+            removed = await purge_expired_tokens({"container": container})
+            _log.info("maintenance: purged %d expired tokens", removed)
+        except Exception:
+            _log.exception("maintenance: token purge failed")
+        await asyncio.sleep(_MAINTENANCE_EVERY_SECONDS)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -36,9 +55,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await container.startup()
         tracing.instrument_engine(container.engine)
         app.state.container = container
+        maintenance = (
+            asyncio.create_task(_maintenance_loop(container))
+            if settings.inprocess_maintenance
+            else None
+        )
         try:
             yield
         finally:
+            if maintenance is not None:
+                maintenance.cancel()
             await container.shutdown()
             tracing.shutdown()
 
@@ -47,11 +73,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version="2.0.0",
         lifespan=lifespan,
         docs_url="/docs" if settings.env != "prod" else None,
+        openapi_url="/openapi.json" if settings.env != "prod" else None,
         redoc_url=None,
     )
     app.state.settings = settings
     tracing.configure(settings, app)
 
+    app.add_middleware(BodySizeLimit, max_bytes=settings.max_request_body_bytes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

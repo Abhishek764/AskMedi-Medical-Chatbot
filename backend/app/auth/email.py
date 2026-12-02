@@ -30,8 +30,11 @@ class OutboxEmailSender:
     outbox: list[OutgoingEmail] = field(default_factory=list)
     echo_body: bool = False  # dev only: prints the link so you can click it locally
 
+    keep: int = 100  # only the latest messages are retained (tests read the tail)
+
     async def send(self, email: OutgoingEmail) -> None:
         self.outbox.append(email)
+        del self.outbox[: -self.keep]
         logger.info("email queued: %s", email.subject)
         if self.echo_body:
             logger.info("DEV EMAIL BODY: %s", email.body)

@@ -85,6 +85,7 @@ class AnswerPipeline:
         groundedness_threshold: float = 0.5,
         kv: KV | None = None,
         cache_ttl_seconds: int = 86400,
+        cache_writes_per_hour: int = 500,
         corpus_tag: str = "corpus-v1",
         medicine: MedicineCheck | None = None,
         rails: Rails | None = None,
@@ -97,6 +98,7 @@ class AnswerPipeline:
         self.groundedness_threshold = groundedness_threshold
         self.kv = kv
         self.cache_ttl = cache_ttl_seconds
+        self.cache_writes_per_hour = cache_writes_per_hour
         self.corpus_tag = corpus_tag
 
     async def answer_stream(
@@ -357,8 +359,20 @@ class AnswerPipeline:
         ):
             yield ev
         if cache_key and self.kv is not None and ctx.role == "public":
-            await self.kv.set(cache_key, _record_to_cache(rec), self.cache_ttl)
+            await self._cache_store(cache_key, rec)
         yield done(rec)
+
+    async def _cache_store(self, key: str, rec: AnswerRecord) -> None:
+        """Best effort, with a global hourly write budget: the cache shares the KV store with
+        the rate-limit counters, so user traffic must not be able to fill it."""
+        assert self.kv is not None
+        try:
+            hour = int(time.time() // 3600)
+            if await self.kv.incr(f"cachew:{hour}", 3700) > self.cache_writes_per_hour:
+                return
+            await self.kv.set(key, _record_to_cache(rec), self.cache_ttl)
+        except Exception:
+            logger.warning("answer cache write failed", exc_info=True)
 
     def _cache_key(self, normalised: str, role: str) -> str:
         h = hashlib.sha256(f"{self.corpus_tag}|{role}|{normalised}".encode()).hexdigest()
