@@ -1,0 +1,49 @@
+Categories:
+  - Science & Education
+License: MIT
+AuthorName: Abhishek764
+SourceCode: https://github.com/Abhishek764/AskMedi-Medical-Chatbot
+IssueTracker: https://github.com/Abhishek764/AskMedi-Medical-Chatbot/issues
+Changelog: https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases
+
+AntiFeatures:
+  NonFreeNet:
+    en-US: Answers are written by a hosted AI language model, called from the AskMedi server.
+
+AutoName: AskMedi
+
+RepoType: git
+Repo: https://github.com/Abhishek764/AskMedi-Medical-Chatbot.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: mobile-v1.0.0
+    subdir: mobile
+    output: build/app/outputs/flutter-apk/app-release.apk
+    srclibs:
+      - flutter@3.50.1
+    rm:
+      - backend
+      - web
+      - data
+      - evals
+      - deploy
+    prebuild:
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter config --no-analytics
+      - $$flutter$$/bin/flutter pub get
+    scanignore:
+      - mobile/.pub-cache
+    scandelete:
+      - mobile/.pub-cache
+    build:
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter build apk --release
+    ndk: 28.2.13676358
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^mobile-v.*$
+UpdateCheckData: mobile/pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1

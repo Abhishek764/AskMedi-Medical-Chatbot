@@ -1,0 +1,16 @@
+<p>AskMedi answers questions about conditions, symptoms and medicines in plain language. Every sentence carries a numbered source: tap it to see where it came from and open the original page.</p>
+
+<p><b>What it does</b></p>
+<ul>
+<li>Answers stream in as they are written, with numbered citations to MedlinePlus, US FDA drug labels and review articles on PubMed Central.</li>
+<li>Medicine check: three short questions, then non-prescription options for the symptom, with the directions copied from each product's FDA Drug Facts label. Children, pregnancy and warning signs are sent to a pharmacist or doctor instead.</li>
+<li>Crisis and emergency messages show helplines you can call with one tap.</li>
+<li>Your chats are saved to your account; swipe one away to delete it.</li>
+<li>Delete your account and every conversation from Settings.</li>
+</ul>
+
+<p><b>Before you install</b></p>
+<ul>
+<li>You need an account. The app talks to the AskMedi server, which uses a hosted AI language model to write answers from the retrieved sources. The server is open source in the same repository and can be self-hosted.</li>
+<li>AskMedi gives general health information. It is not medical advice, a diagnosis or a prescription. In an emergency, call your local emergency number.</li>
+</ul>

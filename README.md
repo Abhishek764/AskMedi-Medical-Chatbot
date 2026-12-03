@@ -10,6 +10,10 @@
 **[▶ Live demo: askmedi-ten.vercel.app](https://askmedi-ten.vercel.app)**. It runs on free
 hosting, so the first question after a quiet spell can take about a minute while the API wakes up.
 
+**[Android app: download the APK](https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.0/askmedi-1.0.0.apk)**
+(Android 7.0 or newer, [release notes](https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/tag/mobile-v1.0.0)).
+F-Droid listing in progress ([build recipe](mobile/fdroid/README.md)).
+
 AskMedi answers health questions from 1,677 licence-checked documents (MedlinePlus, FDA drug
 labels, PubMed Central reviews). Retrieval is hybrid (dense + BM25 + cross-encoder rerank).
 A verifier removes any sentence it can't trace to a passage. Safety runs before any model is
@@ -162,6 +166,7 @@ docker compose -f deploy/observability/docker-compose.yml up -d   # http://local
 ```
 backend/   FastAPI API, answer pipeline, guards, NeMo rails, ingestion, evals, tests
 web/       React app
+mobile/    Flutter app for Android and iOS, F-Droid recipe and store listing
 data/      corpus snapshot (JSONL + manifest) and parsed insurance policies
 evals/     golden sets, CI gate thresholds, results (scorecard, ablation, Ragas)
 deploy/    single-container image, free Render Blueprint, Prometheus + Grafana stack
@@ -178,3 +183,7 @@ Further reading: [security analysis](docs/security-analysis.md) ·
 AskMedi gives general health information from cited sources. It is not medical advice, a
 diagnosis or a prescription, and it is not a medical device. Medicine rules need review by a
 clinician before real patients use them. In an emergency, call your local emergency number.
+
+## License
+
+[MIT](LICENSE)
