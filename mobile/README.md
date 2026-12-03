@@ -1,17 +1,34 @@
-# askmedi
+# AskMedi mobile
 
-A new Flutter project.
+The AskMedi app for Android and iOS, built with Flutter. It talks to the same API as the web app: sign in, streamed answers with numbered source citations, the medicine check, chat history, and settings.
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+```sh
+flutter pub get
+flutter run                                              # uses the deployed API
+flutter run --dart-define=API_BASE=http://10.0.2.2:8000  # Android emulator against a local API
+```
 
-A few resources to get you started if this is your first Flutter project:
+`10.0.2.2` is the host machine as seen from the Android emulator. Debug builds allow plain HTTP for this; release builds allow HTTPS only.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Check
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+flutter analyze
+flutter test
+```
+
+## Layout
+
+| Folder | What it holds |
+| --- | --- |
+| `lib/api` | HTTP client, token refresh, SSE parsing, models |
+| `lib/auth` | Session state (signed in, signed out, consent) |
+| `lib/chat` | Chat controller and the pure event-to-turn reducer |
+| `lib/pages` | Screens: auth, consent, chat, history, settings |
+| `lib/widgets` | Answer, medicine check, safety cards, composer |
+| `lib/ui` | Glass surfaces, buttons, backdrop, brand mark |
+| `lib/theme` | Design tokens and the Material theme built from them |
+
+The refresh token is kept in the platform keystore (`flutter_secure_storage`); the access token stays in memory.
