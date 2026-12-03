@@ -219,6 +219,7 @@ docs/diagrams/*.delivery.json
 
 # policy PDFs live in data/raw/policies (gitignored); parsed JSON in data/policies
 !web/src/lib/
+!mobile/lib/
 
 # Agent skill installs (local tooling, not project code)
 .agents/
