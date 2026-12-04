@@ -23,6 +23,8 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   final _composer = GlobalKey<ComposerState>();
+  // Kept for the page's life: a new key on every chat update would repaint the whole page.
+  final _backdropKey = BackdropKey();
 
   ChatController get chat => widget.chat;
 
@@ -52,6 +54,7 @@ class _ChatPageState extends State<ChatPage> {
             // One snapshot of the backdrop, shared by the top bar and composer. Scoped to this
             // page so sheets opened over it still blur the chrome beneath them.
             return BackdropGroup(
+              backdropKey: _backdropKey,
               child: Stack(
                 children: [
                   Positioned.fill(
@@ -80,17 +83,8 @@ class _ChatPageState extends State<ChatPage> {
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    top: pad.top + 8,
-                    child: _TopBar(
-                      title: chat.isEmpty ? 'AskMedi' : chat.title,
-                      onHistory: _openHistory,
-                      onNew: chat.isEmpty ? null : _newChat,
-                    ),
-                  ),
-                  // The same fade at the bottom, so text never shows below the composer.
+                  // The same fade at the bottom, so text never shows below the composer. Both fades come
+                  // before the glass: the shared backdrop snapshot is taken at the first pane.
                   Positioned(
                     left: 0,
                     right: 0,
@@ -107,6 +101,16 @@ class _ChatPageState extends State<ChatPage> {
                           ),
                         ),
                       ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    top: pad.top + 8,
+                    child: _TopBar(
+                      title: chat.isEmpty ? 'AskMedi' : chat.title,
+                      onHistory: _openHistory,
+                      onNew: chat.isEmpty ? null : _newChat,
                     ),
                   ),
                   Positioned(
@@ -355,6 +359,8 @@ class _Problem extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Glass(
+          // Not grouped: it sits over the soft backdrop only, so blur would add nothing.
+          blur: false,
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,

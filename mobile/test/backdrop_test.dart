@@ -1,3 +1,4 @@
+import 'package:askmedi/pages/transitions.dart';
 import 'package:askmedi/ui/backdrop.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,5 +62,20 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump(_frame);
     expect(_phase(tester), closeTo(held, 0.01));
+  });
+
+  testWidgets('a full page pushed over the chat stops the chat drifting', (tester) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(navigatorKey: nav, home: const LiquidBackdrop(child: SizedBox())),
+    );
+    nav.currentState!.push(slideFromRight<void>(const SizedBox()));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1)); // transition done
+    final home = find.byType(LiquidBackdrop, skipOffstage: false).first;
+    double phase() => (tester.state(home) as dynamic).phase as double;
+    final held = phase();
+    await tester.pump(const Duration(seconds: 5));
+    expect(phase(), held);
   });
 }

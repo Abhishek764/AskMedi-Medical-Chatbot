@@ -7,12 +7,13 @@ import '../ui/glass.dart';
 /// With reduced motion it simply appears.
 Route<T> slideFromLeft<T>(Widget page) => _slide<T>(page, const Offset(-1, 0));
 
-/// A page that slides in from the right (settings, detail screens).
-Route<T> slideFromRight<T>(Widget page) => _slide<T>(page, const Offset(1, 0));
+/// A page that slides in from the right (settings, detail screens). It covers the screen, so
+/// once it has arrived the pages beneath stop painting and drifting.
+Route<T> slideFromRight<T>(Widget page) => _slide<T>(page, const Offset(1, 0), opaque: true);
 
-Route<T> _slide<T>(Widget page, Offset from) {
+Route<T> _slide<T>(Widget page, Offset from, {bool opaque = false}) {
   return PageRouteBuilder<T>(
-    opaque: false,
+    opaque: opaque,
     barrierColor: Palette.scrim,
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 240),

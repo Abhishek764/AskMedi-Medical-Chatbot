@@ -60,7 +60,8 @@ void main() {
     );
     final session = Session(api);
     await session.boot();
-    await tester.pumpWidget(_app(session));
+    final chat = ChatController(api);
+    await tester.pumpWidget(AskMediApp(session: session, chat: chat));
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('What would you like to know?'), findsOneWidget);
@@ -72,6 +73,27 @@ void main() {
     expect(blurs.length, greaterThanOrEqualTo(2));
     expect(blurs.first.backdropKey, isNotNull);
     expect(blurs.map((b) => b.backdropKey).toSet(), hasLength(1));
+
+    // The shared snapshot is taken at the first glass pane, so both fades must already be
+    // painted by then, or the composer blurs unfaded text.
+    final layers = tester
+        .widget<Stack>(find.descendant(of: find.byType(BackdropGroup), matching: find.byType(Stack)).first)
+        .children;
+    bool hasBlur(Widget w) =>
+        find.descendant(of: find.byWidget(w), matching: find.byType(BackdropFilter)).evaluate().isNotEmpty;
+    bool isFade(Widget w) => w is Positioned && w.child is IgnorePointer;
+    final lastFade = layers.lastIndexWhere(isFade);
+    expect(lastFade, greaterThanOrEqualTo(0));
+    expect(layers.indexWhere(hasBlur), greaterThan(lastFade));
+
+    // A chat update (every streamed chunk) keeps the same group, so the chrome is not repainted.
+    final key = blurs.first.backdropKey;
+    chat.newChat();
+    await tester.pump();
+    expect(
+      tester.renderObjectList<RenderBackdropFilter>(find.byType(BackdropFilter)).first.backdropKey,
+      same(key),
+    );
   });
 
   test('history dates read like a person would say them', () {
