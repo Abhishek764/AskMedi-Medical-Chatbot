@@ -21,11 +21,12 @@ Status: ✅ meets target · ⚠️ below target · ⏳ not measured yet (needs a
 | Retrieval | Recall@3 on v1 book questions | `evals.retrieval_eval` (v1 harness) | 0.878 | n/a (book not indexed) | — | — |
 | **Answers** | False refusal rate (answerable questions refused) | eval_run | n/a | 0.034 (13/382) | ≤ 0.05 | ✅ |
 | Answers | Sentences with a valid citation | verifier (enforced in code) | filename only | 100% by construction | 100% | ✅ |
-| Answers | Faithfulness judged by an LLM | LLM judge on eval answers | ⏳ | ⏳ needs API key | ≥ 0.95 | ⏳ |
+| Answers | Faithfulness judged by an LLM | LLM judge on eval answers | ⏳ | ⏳ not measured with the served LLM (the judged Ragas runs hit the free Gemini quota) | ≥ 0.95 | ⏳ |
 | Answers | Helpful rate (👍 / rated answers) | `/v1/admin/metrics` → `feedback.helpful_rate` | none | ⏳ needs users | ≥ 0.80 | ⏳ |
 | **Corpus** | Licence-checked documents | `uv run python -m app.ingest stats` | 1 book (unlicensed) | 253 → growing to ~1,500 | 1,000–2,000 | ⚠️ |
 | Corpus | Documents with an unknown or non-commercial licence | ingestor licence gate | 1 | 0 | 0 | ✅ |
 | **Speed** | Answer latency p50 / p95 | eval_run (CPU laptop, local models) | not measured | 2.6 s / 5.1 s | p95 ≤ 3 s on server | ⚠️ |
+| Speed | Load test, one API worker (2026-12-04, `scripts/loadtest.py`, laptop CPU, extractive generator, index on Qdrant Cloud) | 1 user, 8 questions: p50 **6.7 s**, p95 **12.2 s**, first event p50 1.6 s. 10 users at 2 req/s for 60 s: **collapses**, p50 139 s, 69 pool timeouts | — | ≤ 3 s p95 | ❌ |
 | Speed | Cold start | v1 harness | 149 s | models load once at startup | < 10 s | ⏳ |
 | **Cost** | Cost per answer | `tokens` in `/v1/admin/metrics` × price | not measured | $0 (free local stack) | track; alert on +30% | ✅ |
 | **Engineering** | Backend tests | `uv run pytest` | 10 | 160 | grows with features | ✅ |

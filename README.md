@@ -5,7 +5,7 @@
 [![backend](https://github.com/Abhishek764/AskMedi-Medical-Chatbot/actions/workflows/backend.yml/badge.svg)](https://github.com/Abhishek764/AskMedi-Medical-Chatbot/actions/workflows/backend.yml)
 [![web](https://github.com/Abhishek764/AskMedi-Medical-Chatbot/actions/workflows/web.yml/badge.svg)](https://github.com/Abhishek764/AskMedi-Medical-Chatbot/actions/workflows/web.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
-![tests](https://img.shields.io/badge/tests-236%20backend%20%C2%B7%2011%20web-0f766e)
+![tests](https://img.shields.io/badge/tests-256%20backend%20%C2%B7%2011%20web-0f766e)
 
 **[▶ Live demo: askmedi-ten.vercel.app](https://askmedi-ten.vercel.app)**. It runs on free
 hosting, so the first question after a quiet spell can take about a minute while the API wakes up.
@@ -51,6 +51,21 @@ check regresses (`evals/ci/thresholds.json`).
 hand-written hard set exists. Its misses (for example "Crocin", "Dolo 650", "sunshine vitamin")
 are listed in [`evals/results/v2/ragas.md`](evals/results/v2/ragas.md) and drive the next
 synonym and brand-name work.
+
+**What these numbers do not prove yet.**
+
+- **Answers are not yet scored for truthfulness with the model the live site uses.** The
+  scorecard above ran the extractive generator. The judged runs against the served LLM hit
+  the free Gemini quota. Until that is rerun, the only guarantee is structural: the verifier
+  drops any sentence it cannot tie to a passage.
+- **The templated question set is a retrieval smoke test.** It was generated from the corpus
+  and not reviewed by a clinician. The 47-question hard set is hand-written, but also not
+  clinician-reviewed.
+- **Capacity is low.** One API worker on a laptop CPU answered a single user in p50 6.7 s /
+  p95 12.2 s, and fell over at 10 users and 2 requests per second (p50 139 s). Details and
+  method in [`docs/METRICS.md`](docs/METRICS.md). This is a free-tier project, not a scaled one.
+- **The medicine check has not had a pharmacist or doctor review.** It copies label doses
+  verbatim and refuses on interactions, but it is a student project and not medical advice.
 
 ## How an answer is made
 

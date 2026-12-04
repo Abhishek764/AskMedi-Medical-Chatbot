@@ -37,7 +37,7 @@ QUESTIONS = [
 
 
 async def _user(client: httpx.AsyncClient) -> tuple[dict[str, str], str]:
-    email = f"load-{secrets.token_hex(6)}@example.test"
+    email = f"load-{secrets.token_hex(6)}@example.com"
     r = await client.post(
         "/v1/auth/register",
         json={
