@@ -15,6 +15,7 @@ import json
 import logging
 import time
 from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -24,6 +25,7 @@ from app.core.metrics import timed
 from app.guards.input_guard import Action, check_input
 from app.guards.nemo import Rails
 from app.guards.resources import DISCLAIMER, REFUSALS, crisis_payload, emergency_payload
+from app.rag.gate import AnswerGate, Busy
 from app.rag.generate import Generator
 from app.rag.query import plan_query
 from app.rag.retriever import HybridRetriever
@@ -91,7 +93,9 @@ class AnswerPipeline:
         corpus_tag: str = "corpus-v1",
         medicine: MedicineCheck | None = None,
         rails: Rails | None = None,
+        gate: AnswerGate | None = None,
     ) -> None:
+        self.gate = gate  # caps concurrent retrieval + generation; None means no cap
         self.medicine = medicine
         self.rails = rails  # NeMo Guardrails (optional second layer)
         self.retriever = retriever
@@ -117,10 +121,11 @@ class AnswerPipeline:
         )
         rec: AnswerRecord | None = None
         try:
-            async for ev in self._answer_stream(question, history, ctx, tr):
-                if ev.type == "result":
-                    rec = ev.data["record"]  # type: ignore[assignment]
-                yield ev
+            async with AsyncExitStack() as held:
+                async for ev in self._answer_stream(question, history, ctx, tr, held):
+                    if ev.type == "result":
+                        rec = ev.data["record"]  # type: ignore[assignment]
+                    yield ev
         finally:
             if rec is None:
                 tr.end(status="aborted")
@@ -136,7 +141,12 @@ class AnswerPipeline:
                 )
 
     async def _answer_stream(
-        self, question: str, history: list[str], ctx: UserContext, tr: tracing.AnswerTrace
+        self,
+        question: str,
+        history: list[str],
+        ctx: UserContext,
+        tr: tracing.AnswerTrace,
+        held: AsyncExitStack,
     ) -> AsyncIterator[Event]:
         t0 = time.perf_counter()
 
@@ -245,6 +255,15 @@ class AnswerPipeline:
                 for ev in _answer_events(rec):
                     yield ev
                 yield done(rec)
+                return
+
+        if self.gate is not None:
+            try:
+                await held.enter_async_context(self.gate.slot())
+            except Busy:
+                msg = REFUSALS["busy"]
+                yield Event("refusal", {"reason": "busy", "message": msg})
+                yield done(AnswerRecord("refused", msg, "busy"))
                 return
 
         yield Event("status", {"stage": "retrieving"})

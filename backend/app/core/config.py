@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     daily_question_quota: int = 50
     max_question_chars: int = 1000
     max_turns_per_conversation: int = 40
+    # Heavy answers (retrieval + generation) running at once, and how many may wait; the rest
+    # get a quick "busy" reply instead of timing out. Safety paths never wait.
+    max_concurrent_answers: int = 4
+    max_queued_answers: int = 6
     max_conversations_per_user: int = 200
     conversation_create_per_hour: int = 30
 

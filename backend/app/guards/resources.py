@@ -99,6 +99,10 @@ REFUSALS: dict[str, str] = {
         'I can explain a condition in general, for example: "What are the symptoms of '
         'type 2 diabetes?" If symptoms are severe or getting worse, see a doctor soon.'
     ),
+    "busy": (
+        "AskMedi is answering a lot of questions right now. Please try again in a minute. "
+        "If this is an emergency, call your local emergency number."
+    ),
     "no_sources": (
         "I don't have reliable information on that in my sources, so I won't guess. "
         "A doctor or pharmacist is the best person to ask."
