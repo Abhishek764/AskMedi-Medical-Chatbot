@@ -49,80 +49,84 @@ class _ChatPageState extends State<ChatPage> {
           builder: (context, _) {
             const topBar = 64.0;
             const composerSpace = 96.0;
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: _Body(
-                    chat: chat,
-                    top: pad.top + topBar + 8,
-                    bottom: composerSpace + pad.bottom,
-                    onAsk: (q) => chat.send(q),
+            // One snapshot of the backdrop, shared by the top bar and composer. Scoped to this
+            // page so sheets opened over it still blur the chrome beneath them.
+            return BackdropGroup(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: _Body(
+                      chat: chat,
+                      top: pad.top + topBar + 8,
+                      bottom: composerSpace + pad.bottom,
+                      onAsk: (q) => chat.send(q),
+                    ),
                   ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: pad.top + topBar * 0.6,
-                  child: const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Palette.night, Palette.night, Palette.nightClear],
-                          stops: [0, 0.55, 1],
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: pad.top + topBar * 0.6,
+                    child: const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Palette.night, Palette.night, Palette.nightClear],
+                            stops: [0, 0.55, 1],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  top: pad.top + 8,
-                  child: _TopBar(
-                    title: chat.isEmpty ? 'AskMedi' : chat.title,
-                    onHistory: _openHistory,
-                    onNew: chat.isEmpty ? null : _newChat,
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    top: pad.top + 8,
+                    child: _TopBar(
+                      title: chat.isEmpty ? 'AskMedi' : chat.title,
+                      onHistory: _openHistory,
+                      onNew: chat.isEmpty ? null : _newChat,
+                    ),
                   ),
-                ),
-                // The same fade at the bottom, so text never shows below the composer.
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: pad.bottom + 48,
-                  child: const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [Palette.night, Palette.night, Palette.nightClear],
-                          stops: [0, 0.5, 1],
+                  // The same fade at the bottom, so text never shows below the composer.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: pad.bottom + 48,
+                    child: const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [Palette.night, Palette.night, Palette.nightClear],
+                            stops: [0, 0.5, 1],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  bottom: 12 + pad.bottom,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 680),
-                      child: Composer(
-                        key: _composer,
-                        busy: chat.busy,
-                        onSend: chat.send,
-                        onStop: chat.stop,
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 12 + pad.bottom,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: Composer(
+                          key: _composer,
+                          busy: chat.busy,
+                          onSend: chat.send,
+                          onStop: chat.stop,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           },
         ),

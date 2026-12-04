@@ -4,6 +4,7 @@ import 'package:askmedi/auth/session.dart';
 import 'package:askmedi/chat/chat_controller.dart';
 import 'package:askmedi/pages/history_page.dart';
 import 'package:askmedi/ui/glass.dart';
+import 'package:flutter/rendering.dart' show RenderBackdropFilter;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -65,6 +66,12 @@ void main() {
     expect(find.text('What would you like to know?'), findsOneWidget);
     expect(find.text('What can I take for a headache?'), findsOneWidget);
     expect(find.bySemanticsLabel('Your chats'), findsWidgets);
+
+    // The top bar and composer blur the same backdrop, so they share one snapshot of it.
+    final blurs = tester.renderObjectList<RenderBackdropFilter>(find.byType(BackdropFilter)).toList();
+    expect(blurs.length, greaterThanOrEqualTo(2));
+    expect(blurs.first.backdropKey, isNotNull);
+    expect(blurs.map((b) => b.backdropKey).toSet(), hasLength(1));
   });
 
   test('history dates read like a person would say them', () {

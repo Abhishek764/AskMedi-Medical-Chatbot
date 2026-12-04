@@ -59,7 +59,9 @@ class Glass extends StatelessWidget {
       );
     }
     if (blur) {
-      body = BackdropFilter(
+      // Grouped: under a BackdropGroup (the chat screen) every pane reuses one snapshot of
+      // what is behind; elsewhere it is an ordinary backdrop filter.
+      body = BackdropFilter.grouped(
         filter: ui.ImageFilter.compose(
           outer: _saturate,
           inner: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24, tileMode: TileMode.mirror),
