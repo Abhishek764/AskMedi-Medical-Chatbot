@@ -40,6 +40,15 @@ class MemoryTokenStore implements TokenStore {
   Future<void> clear() async => value = null;
 }
 
+/// The server could not be reached, or answered with a server error. Not a sign-out:
+/// the stored session stays, and the caller should offer a retry.
+class ServerUnreachable extends ApiError {
+  const ServerUnreachable()
+    : super(503, 'unreachable', "Can't reach AskMedi right now. Check your connection and try again.");
+}
+
+enum _Refresh { ok, rejected, unreachable }
+
 /// A streamed answer. Call [cancel] to stop it (the stream then ends with an error).
 class AnswerStream {
   AnswerStream(this.events, this.cancel);
@@ -61,7 +70,6 @@ class ApiClient {
   final http.Client _http;
   final TokenStore _store;
   String? _access;
-  Future<bool>? _refreshing;
   void Function() onSessionExpired = () {};
 
   static const _timeout = Duration(seconds: 90); // the free server can take a minute to wake up
@@ -84,10 +92,13 @@ class ApiClient {
   Future<http.Response> _request(String method, String path, {Object? body}) async {
     var res = await _raw(method, path, body: body);
     if (res.statusCode == 401 && !path.startsWith('/v1/auth/')) {
-      if (await refresh()) {
-        res = await _raw(method, path, body: body);
-      } else {
-        onSessionExpired();
+      switch (await _refresh()) {
+        case _Refresh.ok:
+          res = await _raw(method, path, body: body);
+        case _Refresh.rejected:
+          onSessionExpired();
+        case _Refresh.unreachable:
+          throw const ServerUnreachable();
       }
     }
     if (res.statusCode >= 400) throw _toError(res.statusCode, res.body, res.reasonPhrase);
@@ -119,20 +130,27 @@ class ApiClient {
   }
 
   /// Swap the stored refresh token for a new pair. Concurrent callers share one attempt.
-  Future<bool> refresh() {
+  Future<bool> refresh() async => await _refresh() == _Refresh.ok;
+
+  /// Only a 401 from the server (or no token at all) means the session is over. A timeout,
+  /// a dropped connection or a 5xx (the free server asleep) leaves the token where it is.
+  Future<_Refresh>? _refreshing;
+
+  Future<_Refresh> _refresh() {
     return _refreshing ??= () async {
       try {
         final token = await _store.read();
-        if (token == null) return false;
+        if (token == null) return _Refresh.rejected;
         final res = await _raw('POST', '/v1/auth/refresh', body: {'refresh_token': token});
-        if (res.statusCode != 200) {
-          if (res.statusCode == 401) await _store.clear();
-          return false;
+        if (res.statusCode == 401) {
+          await _store.clear();
+          return _Refresh.rejected;
         }
+        if (res.statusCode != 200) return _Refresh.unreachable;
         await _keep(Tokens.fromJson(jsonDecode(res.body) as Json));
-        return true;
+        return _Refresh.ok;
       } catch (_) {
-        return false;
+        return _Refresh.unreachable;
       } finally {
         _refreshing = null;
       }
@@ -140,12 +158,24 @@ class ApiClient {
   }
 
   /// On app start: sign back in from the stored refresh token, if any.
+  /// Returns null only when there is definitely no session. Throws [ServerUnreachable]
+  /// when the server can't be asked, so the caller keeps the user's session.
   Future<User?> restoreSession() async {
-    if (!await refresh()) return null;
+    switch (await _refresh()) {
+      case _Refresh.rejected:
+        return null;
+      case _Refresh.unreachable:
+        throw const ServerUnreachable();
+      case _Refresh.ok:
+        break;
+    }
     try {
       return await me();
+    } on ApiError catch (e) {
+      if (e.status == 401 || e.status == 403) return null;
+      throw const ServerUnreachable();
     } catch (_) {
-      return null;
+      throw const ServerUnreachable();
     }
   }
 
@@ -247,11 +277,15 @@ class ApiClient {
         var res = await send();
         if (res.statusCode == 401) {
           await res.stream.drain<void>();
-          if (!await refresh()) {
-            onSessionExpired();
-            throw const ApiError(401, 'unauthorized', 'Session expired. Please sign in again.');
+          switch (await _refresh()) {
+            case _Refresh.ok:
+              res = await send();
+            case _Refresh.rejected:
+              onSessionExpired();
+              throw const ApiError(401, 'unauthorized', 'Session expired. Please sign in again.');
+            case _Refresh.unreachable:
+              throw const ServerUnreachable();
           }
-          res = await send();
         }
         if (res.statusCode >= 400) {
           final text = await res.stream.bytesToString();

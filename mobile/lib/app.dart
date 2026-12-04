@@ -26,6 +26,7 @@ class AskMediApp extends StatelessWidget {
         builder: (context, _) {
           final Widget screen = switch (session.state) {
             SessionState.booting => const _Boot(),
+            SessionState.unreachable => _Waking(onRetry: session.boot),
             SessionState.signedOut => AuthPage(session: session),
             SessionState.signedIn when session.user?.consentRequired ?? false =>
               ConsentPage(session: session),
@@ -51,6 +52,44 @@ class _Boot extends StatelessWidget {
       body: LiquidBackdrop(
         child: Center(
           child: Semantics(label: 'AskMedi is starting', child: const Mark(size: 64)),
+        ),
+      ),
+    );
+  }
+}
+
+/// The server is asleep or the phone is offline. The user stays signed in; this just waits.
+class _Waking extends StatelessWidget {
+  const _Waking({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      body: LiquidBackdrop(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Mark(size: 64),
+                const SizedBox(height: 24),
+                Text('Waking the server up', style: text.titleLarge, textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Text(
+                  "AskMedi runs on a free server that sleeps when idle. It can take up to a minute. "
+                  "You're still signed in.",
+                  style: text.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                FilledButton(onPressed: onRetry, child: const Text('Try again')),
+              ],
+            ),
+          ),
         ),
       ),
     );

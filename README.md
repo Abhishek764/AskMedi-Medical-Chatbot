@@ -10,8 +10,8 @@
 **[▶ Live demo: askmedi-ten.vercel.app](https://askmedi-ten.vercel.app)**. It runs on free
 hosting, so the first question after a quiet spell can take about a minute while the API wakes up.
 
-**[Android app: download the APK](https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.1/askmedi-1.0.1.apk)**
-(Android 7.0 or newer, [release notes](https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/tag/mobile-v1.0.1)).
+**[Android app: download the APK](https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.2/askmedi-1.0.2.apk)**
+(Android 7.0 or newer, [release notes](https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/tag/mobile-v1.0.2)).
 F-Droid listing in progress ([build recipe](mobile/fdroid/README.md)).
 
 AskMedi answers health questions from 1,677 licence-checked documents (MedlinePlus, FDA drug

@@ -101,6 +101,55 @@ void main() {
     );
   });
 
+  test('restoreSession keeps the stored token when the server is unreachable', () async {
+    final store = MemoryTokenStore()..value = 'R1';
+    final api = ApiClient(
+      base: 'https://api.test',
+      store: store,
+      httpClient: MockClient((_) async => throw http.ClientException('no route')),
+    );
+    await expectLater(api.restoreSession(), throwsA(isA<ServerUnreachable>()));
+    expect(store.value, 'R1', reason: 'a dead network is not a sign-out');
+  });
+
+  test('restoreSession keeps the stored token when the server answers 5xx', () async {
+    final store = MemoryTokenStore()..value = 'R1';
+    final api = ApiClient(
+      base: 'https://api.test',
+      store: store,
+      httpClient: MockClient((_) async => http.Response('waking', 503)),
+    );
+    await expectLater(api.restoreSession(), throwsA(isA<ServerUnreachable>()));
+    expect(store.value, 'R1');
+  });
+
+  test('restoreSession returns null and clears the token only on a 401', () async {
+    final store = MemoryTokenStore()..value = 'R1';
+    final api = ApiClient(
+      base: 'https://api.test',
+      store: store,
+      httpClient: MockClient((_) async => _json({'error': {'code': 'refresh_reused', 'message': 'x'}}, 401)),
+    );
+    expect(await api.restoreSession(), isNull);
+    expect(store.value, isNull);
+  });
+
+  test('a request made while the server is down does not sign the user out', () async {
+    final store = MemoryTokenStore()..value = 'R1';
+    var expired = false;
+    final api = ApiClient(
+      base: 'https://api.test',
+      store: store,
+      httpClient: MockClient((req) async {
+        if (req.url.path == '/v1/auth/refresh') throw http.ClientException('no route');
+        return _json({'error': {'code': 'unauthorized', 'message': 'no'}}, 401);
+      }),
+    )..onSessionExpired = () => expired = true;
+    await expectLater(api.listConversations(), throwsA(isA<ServerUnreachable>()));
+    expect(expired, isFalse);
+    expect(store.value, 'R1');
+  });
+
   test('restoreSession without a stored token makes no request', () async {
     var calls = 0;
     final api = ApiClient(

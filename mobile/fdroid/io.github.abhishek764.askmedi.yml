@@ -16,9 +16,9 @@ RepoType: git
 Repo: https://github.com/Abhishek764/AskMedi-Medical-Chatbot.git
 
 Builds:
-  - versionName: 1.0.1
-    versionCode: 1002
-    commit: mobile-v1.0.1
+  - versionName: 1.0.2
+    versionCode: 1003
+    commit: mobile-v1.0.2
     subdir: mobile
     output: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
     srclibs:
@@ -43,9 +43,9 @@ Builds:
         --obfuscate --split-debug-info=build/symbols
     ndk: 28.2.13676358
 
-  - versionName: 1.0.1
-    versionCode: 2002
-    commit: mobile-v1.0.1
+  - versionName: 1.0.2
+    versionCode: 2003
+    commit: mobile-v1.0.2
     subdir: mobile
     output: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
     srclibs:
@@ -70,9 +70,9 @@ Builds:
         --obfuscate --split-debug-info=build/symbols
     ndk: 28.2.13676358
 
-  - versionName: 1.0.1
-    versionCode: 4002
-    commit: mobile-v1.0.1
+  - versionName: 1.0.2
+    versionCode: 4003
+    commit: mobile-v1.0.2
     subdir: mobile
     output: build/app/outputs/flutter-apk/app-x86_64-release.apk
     srclibs:
@@ -105,5 +105,5 @@ VercodeOperation:
   - 2000 + %c
   - 4000 + %c
 UpdateCheckData: mobile/pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
-CurrentVersion: 1.0.1
-CurrentVersionCode: 4002
+CurrentVersion: 1.0.2
+CurrentVersionCode: 4003

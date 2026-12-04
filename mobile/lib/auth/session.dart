@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../api/client.dart';
 import '../api/models.dart';
 
-enum SessionState { booting, signedOut, signedIn }
+enum SessionState { booting, unreachable, signedOut, signedIn }
 
 /// Who is signed in. The app shell listens to this and swaps between the sign-in
 /// screen and the main tabs.
@@ -18,8 +18,17 @@ class Session extends ChangeNotifier {
   String? notice; // shown once on the sign-in screen, e.g. after a session expires
 
   Future<void> boot() async {
-    user = await api.restoreSession();
-    state = user == null ? SessionState.signedOut : SessionState.signedIn;
+    if (state != SessionState.booting) {
+      state = SessionState.booting;
+      notifyListeners();
+    }
+    try {
+      user = await api.restoreSession();
+      state = user == null ? SessionState.signedOut : SessionState.signedIn;
+    } on ServerUnreachable {
+      // Keep the stored session; the free server may just be waking up.
+      state = SessionState.unreachable;
+    }
     notifyListeners();
   }
 

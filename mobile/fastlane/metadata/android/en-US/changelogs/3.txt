@@ -1,0 +1,1 @@
+Fixed being signed out when you reopen the app. If the free server is asleep or your signal is weak, you now see a "Waking the server up" screen with Try again instead of the sign-in form, and your session is kept.

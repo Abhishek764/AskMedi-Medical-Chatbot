@@ -37,6 +37,44 @@ void main() {
     expect(find.text('I am 18 or older.'), findsOneWidget);
   });
 
+  testWidgets('server asleep at launch: waits with a retry, never shows the sign-in form', (tester) async {
+    var up = false;
+    final store = MemoryTokenStore()..value = 'R1';
+    final api = ApiClient(
+      base: 'https://api.test',
+      store: store,
+      httpClient: MockClient((req) async {
+        if (!up) return http.Response('waking', 503);
+        if (req.url.path == '/v1/auth/refresh') {
+          return http.Response(
+            '{"access_token":"A","refresh_token":"R2","token_type":"bearer","expires_in":900}',
+            200,
+          );
+        }
+        if (req.url.path == '/v1/users/me') {
+          return http.Response(
+            '{"id":"u1","email":"a@b.co","role":"public","email_verified":true,"consent_required":false,"created_at":"2026-12-03T00:00:00Z"}',
+            200,
+          );
+        }
+        return http.Response('[]', 200);
+      }),
+    );
+    final session = Session(api);
+    await session.boot();
+    await tester.pumpWidget(AskMediApp(session: session, chat: ChatController(api)));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Welcome back'), findsNothing);
+    expect(find.text('Waking the server up'), findsOneWidget);
+    expect(store.value, 'R1');
+
+    up = true;
+    await tester.tap(find.text('Try again'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('What would you like to know?'), findsOneWidget);
+  });
+
   testWidgets('signed in: empty chat shows the starters', (tester) async {
     final store = MemoryTokenStore()..value = 'R1';
     final api = ApiClient(
