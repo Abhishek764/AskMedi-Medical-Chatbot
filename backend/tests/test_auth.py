@@ -1,8 +1,9 @@
 import re
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import update
 
-from app.db.models import Role, User
+from app.db.models import RefreshToken, Role, User
 from tests.helpers import PASSWORD, register
 
 
@@ -109,11 +110,55 @@ async def test_refresh_rotates_and_detects_reuse(client):
     assert r1.status_code == 200
     new = r1.json()["refresh_token"]
     assert new != old
-    # Replaying the rotated token revokes the whole family, including the new one.
-    r2 = await client.post("/v1/auth/refresh", json={"refresh_token": old})
-    assert r2.status_code == 401 and r2.json()["error"]["code"] == "refresh_reused"
-    r3 = await client.post("/v1/auth/refresh", json={"refresh_token": new})
-    assert r3.status_code == 401
+    # The client proved it holds the new token by rotating it, so replaying the
+    # old one now is theft: the whole family dies.
+    r2 = await client.post("/v1/auth/refresh", json={"refresh_token": new})
+    assert r2.status_code == 200
+    r3 = await client.post("/v1/auth/refresh", json={"refresh_token": old})
+    assert r3.status_code == 401 and r3.json()["error"]["code"] == "refresh_reused"
+    r4 = await client.post("/v1/auth/refresh", json={"refresh_token": r2.json()["refresh_token"]})
+    assert r4.status_code == 401
+
+
+async def test_refresh_retry_after_a_lost_response_keeps_the_session(client):
+    # The server rotated the token but the phone never got the reply (cold start,
+    # dead signal). Retrying with the token it still holds must not log the user out.
+    data = await register(client)
+    old = data["tokens"]["refresh_token"]
+    lost = await client.post("/v1/auth/refresh", json={"refresh_token": old})
+    assert lost.status_code == 200  # reply thrown away
+    retry = await client.post("/v1/auth/refresh", json={"refresh_token": old})
+    assert retry.status_code == 200
+    fresh = retry.json()["refresh_token"]
+    assert fresh not in (old, lost.json()["refresh_token"])
+    assert (await client.post("/v1/auth/refresh", json={"refresh_token": fresh})).status_code == 200
+
+
+async def test_lost_response_grace_works_only_once(client):
+    data = await register(client)
+    old = data["tokens"]["refresh_token"]
+    await client.post("/v1/auth/refresh", json={"refresh_token": old})
+    assert (await client.post("/v1/auth/refresh", json={"refresh_token": old})).status_code == 200
+    third = await client.post("/v1/auth/refresh", json={"refresh_token": old})
+    assert third.status_code == 401 and third.json()["error"]["code"] == "refresh_reused"
+
+
+async def test_lost_response_grace_expires(app, client):
+    data = await register(client)
+    old = data["tokens"]["refresh_token"]
+    await client.post("/v1/auth/refresh", json={"refresh_token": old})
+    async with app.state.container.sessionmaker() as s:
+        await s.execute(
+            update(RefreshToken)
+            .values(
+                revoked_at=datetime.now(UTC)
+                - timedelta(minutes=app.state.container.settings.refresh_reuse_grace_minutes + 5)
+            )
+            .where(RefreshToken.revoked_at.is_not(None))
+        )
+        await s.commit()
+    late = await client.post("/v1/auth/refresh", json={"refresh_token": old})
+    assert late.status_code == 401 and late.json()["error"]["code"] == "refresh_reused"
 
 
 async def test_refresh_via_cookie(client):

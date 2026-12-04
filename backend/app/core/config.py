@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 15
     refresh_token_days: int = 30
+    # A rotated refresh token is accepted once more inside this window, if the client never
+    # used its successor. Covers a lost response (cold start, dead signal) without a logout.
+    refresh_reuse_grace_minutes: int = 1440
     min_password_length: int = 10
 
     # Rate limits and quotas

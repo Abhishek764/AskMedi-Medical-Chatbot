@@ -112,21 +112,55 @@ class AuthService:
         )
         if row is None:
             raise Unauthorized("Session expired. Please sign in again.", code="invalid_refresh")
-        if row.revoked_at is not None:
-            # Reuse of a rotated token: assume theft, kill the whole family.
-            await self._revoke_family(row.family_id)
-            self.s.add(AuditLog(actor_id=row.user_id, action="auth.refresh_reuse_detected"))
-            await self.s.commit()
-            raise Unauthorized("Session expired. Please sign in again.", code="refresh_reused")
         if _aware(row.expires_at) <= _now():
             raise Unauthorized("Session expired. Please sign in again.", code="invalid_refresh")
+        stale_successor: RefreshToken | None = None
+        if row.revoked_at is not None:
+            stale_successor = await self._unused_successor(row)
+            if stale_successor is None:
+                # Reuse of a rotated token whose successor was already used: assume theft.
+                await self._revoke_family(row.family_id)
+                self.s.add(AuditLog(actor_id=row.user_id, action="auth.refresh_reuse_detected"))
+                await self.s.commit()
+                raise Unauthorized("Session expired. Please sign in again.", code="refresh_reused")
         user = await self.s.get(User, row.user_id)
         if user is None:
             raise Unauthorized("Session expired. Please sign in again.", code="invalid_refresh")
-        row.revoked_at = _now()
+        if stale_successor is not None:
+            # The client never saw the reply that carried the successor (lost response).
+            stale_successor.revoked_at = _now()
+            self.s.add(AuditLog(actor_id=row.user_id, action="auth.refresh_lost_reply_recovered"))
+        else:
+            row.revoked_at = _now()
         pair = await self._issue(user, family_id=row.family_id)
         await self.s.commit()
         return pair
+
+    async def _unused_successor(self, row: RefreshToken) -> RefreshToken | None:
+        """The one live token that replaced `row`, if nobody has rotated it yet.
+
+        A revoked token is normally evidence of theft. But when the server rotated it and the
+        reply never reached the phone, the phone retries with the token it still holds. That
+        is safe to forgive exactly once, shortly after rotation, while the successor is the
+        family's only later token and is still unrevoked.
+        """
+        assert row.revoked_at is not None
+        window = timedelta(minutes=self.cfg.refresh_reuse_grace_minutes)
+        if _now() - _aware(row.revoked_at) > window:
+            return None
+        later = (
+            await self.s.scalars(
+                select(RefreshToken).where(
+                    RefreshToken.family_id == row.family_id,
+                    RefreshToken.created_at > row.created_at,
+                )
+            )
+        ).all()
+        if len(later) != 1 or later[0].revoked_at is not None:
+            return None
+        if _aware(later[0].expires_at) <= _now():
+            return None
+        return later[0]
 
     async def logout(self, refresh_token: str) -> None:
         row = await self.s.scalar(
