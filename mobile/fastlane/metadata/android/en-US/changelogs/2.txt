@@ -1,0 +1,1 @@
+Smaller download: about 8 MB per phone type instead of 51 MB. Smoother and lighter on battery: the animated background redraws far less often and pauses when hidden.

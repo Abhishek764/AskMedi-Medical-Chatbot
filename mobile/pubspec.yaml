@@ -3,7 +3,7 @@ description: "AskMedi: cited answers to health and medicine questions, on Androi
 publish_to: 'none'
 
 # 1.0.0 is the version users see; +1 is the build number (raise it for every store upload).
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.14.0
