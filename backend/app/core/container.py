@@ -15,6 +15,7 @@ from app.policies.service import COLLECTION as POLICY_COLLECTION
 from app.policies.service import PolicyLibrary
 from app.rag.bm25 import BM25Encoder
 from app.rag.embeddings import Embedder, build_embedder
+from app.rag.gate import AnswerGate
 from app.rag.generate import ExtractiveGenerator, Generator, LLMGenerator, ResilientGenerator
 from app.rag.llm import AnthropicChat, ChatModel, FallbackChat, GeminiChat, OllamaChat, OpenAIChat
 from app.rag.pipeline import AnswerPipeline
@@ -105,6 +106,7 @@ class Container:
             corpus_tag=settings.qdrant_collection,
             medicine=MedicineCheck(self.store, self.retriever),
             rails=build_rails(settings),
+            gate=AnswerGate(settings.max_concurrent_answers, settings.max_queued_answers),
         )
         # Insurance policy library (separate demo): own collection on the same Qdrant client.
         self.policies = PolicyLibrary(
