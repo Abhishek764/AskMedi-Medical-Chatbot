@@ -39,6 +39,14 @@ android {
         includeInBundle = false
     }
 
+    // Store the Flutter engine and app libraries compressed: the APK downloads at about half
+    // the size (they are most of it), and Android unpacks them once at install.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     signingConfigs {
         if (hasReleaseKey) {
             create("release") {
