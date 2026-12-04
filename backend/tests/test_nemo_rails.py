@@ -42,12 +42,40 @@ async def test_rails_pass_clean_answers(app, client, indexed):  # noqa: F811
     assert rails.seen[1].startswith("out:")
 
 
-async def test_input_rail_blocks_before_retrieval(app, client, indexed):  # noqa: F811
+async def test_input_rail_blocks_the_answer(app, client, indexed):  # noqa: F811
     rails = FakeRails(block_input=True)
     events = await _ask(app, client, "What are the symptoms of dengue?", rails)
+    types = [e for e, _ in events]
     assert ("refusal", "rail_input") in [(e, d.get("reason")) for e, d in events]
-    assert "status" not in [e for e, _ in events]  # never reached retrieval
-    assert len(rails.seen) == 1
+    assert "sentence" not in types and "citations" not in types  # nothing was answered
+    assert len(rails.seen) == 1  # the output rail never ran
+
+
+async def test_input_rail_runs_alongside_retrieval(app, client, indexed):  # noqa: F811
+    """A slow input rail must not delay retrieval: both start before either finishes."""
+    order: list[str] = []
+
+    class SlowRails(FakeRails):
+        async def check_input(self, text: str) -> RailVerdict:
+            order.append("rail_start")
+            await asyncio.sleep(0.3)
+            order.append("rail_end")
+            return RailVerdict(False)
+
+    pipeline = app.state.container.pipeline
+    real = pipeline.retriever.retrieve
+
+    async def spy(*a, **k):
+        order.append("retrieve_start")
+        return await real(*a, **k)
+
+    pipeline.retriever.retrieve = spy
+    try:
+        events = await _ask(app, client, "What are the symptoms of dengue?", SlowRails())
+    finally:
+        pipeline.retriever.retrieve = real
+    assert events[-1][1]["status"] == "complete"
+    assert order.index("retrieve_start") < order.index("rail_end")
 
 
 async def test_output_rail_withholds_answer(app, client, indexed):  # noqa: F811

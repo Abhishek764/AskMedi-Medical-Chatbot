@@ -26,7 +26,7 @@ Status: ✅ meets target · ⚠️ below target · ⏳ not measured yet (needs a
 | **Corpus** | Licence-checked documents | `uv run python -m app.ingest stats` | 1 book (unlicensed) | 253 → growing to ~1,500 | 1,000–2,000 | ⚠️ |
 | Corpus | Documents with an unknown or non-commercial licence | ingestor licence gate | 1 | 0 | 0 | ✅ |
 | **Speed** | Answer latency p50 / p95 | eval_run (CPU laptop, local models) | not measured | 2.6 s / 5.1 s | p95 ≤ 3 s on server | ⚠️ |
-| Speed | Load test, one API worker (2026-12-04, `scripts/loadtest.py`, laptop CPU, extractive generator, index on Qdrant Cloud) | 1 user, 8 questions: p50 **6.7 s**, p95 **12.2 s**, first event p50 1.6 s. 10 users at 2 req/s for 60 s: **collapses**, p50 139 s, 69 pool timeouts | — | ≤ 3 s p95 | ❌ |
+| Speed | Load test, one API worker, production settings (2026-12-04, `scripts/loadtest.py`, laptop CPU, extractive generator, index on Qdrant Cloud, builtin guardrails) | 1 user, 13 questions: p50 **2.4 s**, p95 **2.6 s**. With the optional NeMo rails on, one more LLM call each side pushed p50 to 6.7 s and p95 to 12.2 s. 10 users at 2 req/s for 60 s: **collapses** (p50 139 s, 69 pool timeouts) | — | ≤ 3 s p95 | ⚠️ |
 | Speed | Cold start | v1 harness | 149 s | models load once at startup | < 10 s | ⏳ |
 | **Cost** | Cost per answer | `tokens` in `/v1/admin/metrics` × price | not measured | $0 (free local stack) | track; alert on +30% | ✅ |
 | **Engineering** | Backend tests | `uv run pytest` | 10 | 160 | grows with features | ✅ |

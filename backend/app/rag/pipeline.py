@@ -9,12 +9,14 @@ into `done`. Nothing here touches HTTP or the database, so it is tested with fak
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
 import time
 from collections.abc import AsyncIterator
 from dataclasses import asdict, dataclass, field
+from typing import Any
 
 from app.core import tracing
 from app.core.kv import KV
@@ -212,15 +214,13 @@ class AnswerPipeline:
             yield done(AnswerRecord("refused", msg, reason, guard_kind=reason))
             return
 
-        if self.rails is not None:
-            with tr.step("nemo_input_rail") as st:
-                verdict = await self.rails.check_input(decision.redacted_text)
-                st.set(blocked=verdict.blocked, rail=verdict.rail, error=verdict.error)
-            if verdict.blocked:
-                msg = REFUSALS["rail_input"]
-                yield Event("refusal", {"reason": "rail_input", "message": msg})
-                yield done(AnswerRecord("refused", msg, "rail_input", guard_kind="rail_input"))
-                return
+        # The input rail is an LLM call. Start it now and let it run while we plan, search and
+        # (below) generate; its verdict is awaited before anything is answered.
+        input_rail = (
+            asyncio.ensure_future(self._input_rail(decision.redacted_text, tr))
+            if self.rails is not None
+            else None
+        )
 
         banners: list[Event] = []
         if "crisis_topic" in decision.flags or ctx.elevated_risk:
@@ -236,6 +236,11 @@ class AnswerPipeline:
         if cache_key and self.kv is not None:
             cached = await self.kv.get(cache_key)
             if cached:
+                if input_rail is not None and await input_rail:
+                    msg = REFUSALS["rail_input"]
+                    yield Event("refusal", {"reason": "rail_input", "message": msg})
+                    yield done(AnswerRecord("refused", msg, "rail_input", guard_kind="rail_input"))
+                    return
                 rec = _record_from_cache(cached)
                 for ev in _answer_events(rec):
                     yield ev
@@ -252,6 +257,11 @@ class AnswerPipeline:
                 doc_ids=[p.doc_id for p in result.passages],
                 abstain=not result.passages or result.top_score < self.abstain_threshold,
             )
+        if input_rail is not None and await input_rail:
+            msg = REFUSALS["rail_input"]
+            yield Event("refusal", {"reason": "rail_input", "message": msg})
+            yield done(AnswerRecord("refused", msg, "rail_input", guard_kind="rail_input"))
+            return
         if not result.passages or result.top_score < self.abstain_threshold:
             msg = REFUSALS["no_sources"]
             yield Event("refusal", {"reason": "no_sources", "message": msg})
@@ -361,6 +371,14 @@ class AnswerPipeline:
         if cache_key and self.kv is not None and ctx.role == "public":
             await self._cache_store(cache_key, rec)
         yield done(rec)
+
+    async def _input_rail(self, text: str, tr: Any) -> bool:
+        """Run the NeMo input rail; True means the question is blocked."""
+        assert self.rails is not None
+        with tr.step("nemo_input_rail") as st:
+            verdict = await self.rails.check_input(text)
+            st.set(blocked=verdict.blocked, rail=verdict.rail, error=verdict.error)
+        return verdict.blocked
 
     async def _cache_store(self, key: str, rec: AnswerRecord) -> None:
         """Best effort, with a global hourly write budget: the cache shares the KV store with

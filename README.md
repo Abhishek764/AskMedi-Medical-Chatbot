@@ -61,8 +61,8 @@ synonym and brand-name work.
 - **The templated question set is a retrieval smoke test.** It was generated from the corpus
   and not reviewed by a clinician. The 47-question hard set is hand-written, but also not
   clinician-reviewed.
-- **Capacity is low.** One API worker on a laptop CPU answered a single user in p50 6.7 s /
-  p95 12.2 s, and fell over at 10 users and 2 requests per second (p50 139 s). Details and
+- **Capacity is low.** One API worker on a laptop CPU answers a single user in p50 2.4 s /
+  p95 2.6 s (production settings, extractive generator), and fell over at 10 users and 2 requests per second (p50 139 s). Details and
   method in [`docs/METRICS.md`](docs/METRICS.md). This is a free-tier project, not a scaled one.
 - **The medicine check has not had a pharmacist or doctor review.** It copies label doses
   verbatim and refuses on interactions, but it is a student project and not medical advice.
