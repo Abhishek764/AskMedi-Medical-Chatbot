@@ -36,7 +36,7 @@ export default function Settings() {
       <PageHeader />
       <main className="mx-auto max-w-xl animate-rise space-y-5 px-4 py-10">
         <section className="panel rounded-2xl p-6">
-          <h1 className="font-display text-xl font-extrabold">Account</h1>
+          <h1 className="font-display text-xl font-bold">Account</h1>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex gap-2">
               <dt className="w-14 text-muted">Email</dt>

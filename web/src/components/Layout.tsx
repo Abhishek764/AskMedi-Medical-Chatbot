@@ -23,7 +23,7 @@ export function Logo({ to = '/' }: { to?: string }) {
   return (
     <Link to={to} className="flex items-center gap-2 rounded-md text-accent" aria-label="AskMedi home">
       <Mark className="size-8" />
-      <span className="font-display text-lg font-extrabold tracking-tight">AskMedi</span>
+      <span className="font-display text-lg font-bold">AskMedi</span>
     </Link>
   )
 }
@@ -35,7 +35,7 @@ export function TopProgress({ active }: { active: boolean }) {
       role="progressbar"
       aria-hidden={!active}
       aria-label="Loading"
-      className={`pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] overflow-hidden transition-opacity duration-300 ${
+      className={`pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] overflow-hidden transition-opacity duration-200 ${
         active ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -96,8 +96,8 @@ export function CardPage({ title, subtitle, children }: { title: string; subtitl
         <div className="cp-logo mb-8 flex justify-center">
           <Logo />
         </div>
-        <section className="cp-card panel panel-lead rounded-md p-7 sm:p-8">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight">{title}</h1>
+        <section className="cp-card panel panel-lead rounded-xl p-7 sm:p-8">
+          <h1 className="font-display text-2xl font-bold">{title}</h1>
           {subtitle ? <p className="mt-1.5 text-sm text-muted">{subtitle}</p> : null}
           <div className="mt-6">{children}</div>
         </section>

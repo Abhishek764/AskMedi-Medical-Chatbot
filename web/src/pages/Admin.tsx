@@ -56,7 +56,7 @@ export default function Admin() {
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         <section className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight">Dashboard</h1>
+            <h1 className="font-display text-2xl font-bold">Dashboard</h1>
             <p className="mt-1 text-sm text-muted">
               How the assistant behaves with real users. Counts only: no message text is shown.
             </p>

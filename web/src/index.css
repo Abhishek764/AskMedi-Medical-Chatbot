@@ -1,44 +1,39 @@
-/* Hallmark · checked: 2026-12-01 · genre: editorial (inferred) · posture: committed
- * floor: 0 FAIL · fixed: 7a, 10a, 39a, 40, 48, 49a, 54, 63, 64, 67, 26b, F1, F16, F19 · structural: printed (44c, 58, 59, 71, 77, 79)
- * finish-review: subagent · 5 findings · 3 resolved 1 partial 1 printed (stat figures are the owner's) · gap: below the hero the sections still follow a familiar order
- * built: the project · redesign: polish · v2.0.0 */
-/* Hallmark · waive 23 · posture: committed is declared in the stamp · the two-ink print makes electric cobalt the page's only ink, so the stippled heart and the headline carry it */
-/* Hallmark · waive 85 · the login form's button signs in and starts the product · the login screen exists only to sign people into AskMedi, not to collect emails */
-/* Hallmark · reworded "Says "I don't know"" to "Says “I don’t know”" · F1 named the straight quotes */
-/* Hallmark · answered F4 · btn-danger exists only on the settings delete-account confirm, never beside the primary */
 @import 'tailwindcss';
 
 /*
- * AskMedi design tokens: a two-ink print. Neon yellow paper, electric cobalt ink, nothing else.
- * Flat surfaces, no glows or gradients; depth comes from the stippled illustration and type weight.
- * Token names are semantic: "ink" is the page ground (yellow), "fg" is text (cobalt).
+ * AskMedi design tokens, Awwwards-style system: a neutral grey canvas (#E4E4E4), Inter throughout,
+ * charcoal raised cards (#2F2E30) and near-black type. One cool accent (#5E6AD2) is kept for focus only.
+ * Token names are semantic: "ink" is the page ground, "fg" is body text, "accent" is the strongest ink
+ * (headings, primary buttons, the stippled heart). Cards re-scope the same tokens (see .panel), so any
+ * utility inside a card resolves to its light-on-charcoal value.
  */
 @theme {
-  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', monospace;
 
-  --color-ink: #f3f032;
-  --color-ink-2: #faf8b8;
-  --color-fg: #0a2a9c;
-  --color-muted: #2a46ad;
-  --color-faint: #4a5db3;
-  --color-line: rgb(10 42 156 / 0.22);
-  --color-accent: #0a47e0;
-  --color-accent-strong: #0836b5;
-  --color-accent-ink: #f3f032;
-  --color-danger: #c8102e;
-  --color-danger-strong: #a00d25;
-  --color-on-danger: #fffbe8;
-  --color-warn: #0a2a9c;
-  /* Cobalt washes for hover, pressed and loading states. */
-  --color-tint: rgb(10 42 156 / 0.08);
-  --color-tint-strong: rgb(10 42 156 / 0.16);
+  --color-ink: #e4e4e4;
+  --color-ink-2: #efefef;
+  --color-fg: #3c3c3c;
+  --color-muted: #4d4d4d;
+  --color-faint: #646464;
+  --color-line: rgb(28 28 28 / 0.14);
+  --color-accent: #1c1c1c;
+  --color-accent-strong: #2f2e30;
+  --color-accent-ink: #eceee4;
+  --color-danger: #b00d27;
+  --color-danger-strong: #8f0a1f;
+  --color-on-danger: #fff8f8;
+  --color-warn: #3c3c3c;
+  --color-focus: #5e6ad2;
+  /* Neutral washes for hover, pressed and loading states. */
+  --color-tint: rgb(28 28 28 / 0.06);
+  --color-tint-strong: rgb(28 28 28 / 0.12);
 
-  /* One small print radius for every card and panel; pills stay for buttons. */
-  --radius-xl: 0.375rem;
-  --radius-2xl: 0.375rem;
-  --radius-3xl: 0.375rem;
+  /* One 7px radius for every card, panel and button (scale: 2, 3, 4, 6, 7, 8, 9). */
+  --radius-xl: 0.4375rem;
+  --radius-2xl: 0.4375rem;
+  --radius-3xl: 0.4375rem;
 
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
   --animate-progress: progress 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
@@ -64,42 +59,45 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* Dark theme: the same two inks swapped. Cobalt night for the page, neon yellow for the ink. */
+/* Dark theme: the overlay surface becomes the page; cards stay charcoal. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-ink: #070d2e;
-  --color-ink-2: #0f1a4d;
-  --color-fg: #f5f3c4;
-  --color-muted: #d9d58c;
-  --color-faint: #aba86e;
-  --color-line: rgb(243 240 50 / 0.22);
-  --color-accent: #f3f032;
-  --color-accent-strong: #fdfb7a;
-  --color-accent-ink: #070d2e;
-  --color-danger: #ff6b81;
-  --color-danger-strong: #ff8d9e;
-  --color-on-danger: #1a0508;
-  --color-warn: #f5f3c4;
-  --color-tint: rgb(243 240 50 / 0.08);
-  --color-tint-strong: rgb(243 240 50 / 0.16);
+  --color-ink: #191919;
+  --color-ink-2: #232323;
+  --color-fg: #eceee4;
+  --color-muted: #b5b5b5;
+  --color-faint: #9c9c9c;
+  --color-line: rgb(236 238 228 / 0.12);
+  --color-accent: #eceee4;
+  --color-accent-strong: #ffffff;
+  --color-accent-ink: #191919;
+  --color-danger: #ff8a9a;
+  --color-danger-strong: #ffa8b4;
+  --color-on-danger: #1c1c1c;
+  --color-warn: #eceee4;
+  --color-tint: rgb(236 238 228 / 0.07);
+  --color-tint-strong: rgb(236 238 228 / 0.14);
 }
 
 /* Sky used by the theme switch. Fixed colours: the theme swaps while the sky is on screen. */
 :root {
-  --sky-night: #070d2e;
-  --sky-night-high: #0b1a6b;
-  --sky-day: #f3f032;
-  --sky-horizon: #ff9a3d;
-  --sky-dawn: #ffcf5a;
-  --sky-sun: #fff6b8;
-  --sky-sun-rim: #ffd24a;
-  --sky-star: #f5f3c4;
+  --sky-night: #191919;
+  --sky-night-high: #2f2e30;
+  --sky-day: #e4e4e4;
+  --sky-horizon: #939393;
+  --sky-dawn: #b5b5b5;
+  --sky-sun: #ffffff;
+  --sky-sun-rim: #eceee4;
+  --sky-star: #eceee4;
 }
 
 html {
   background-color: var(--color-ink);
   color: var(--color-fg);
   font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  font-feature-settings: 'cv11', 'ss01';
   caret-color: var(--color-accent);
   scrollbar-color: var(--color-muted) var(--color-ink);
   overflow-x: clip;
@@ -118,21 +116,38 @@ body {
 /* Default focus ring, in the base layer so an element's own utilities can replace it. */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* Card: a slightly paler sheet of the same paper, hairline cobalt edge. */
+  /* Card: a charcoal raised surface. It re-scopes the colour tokens, so text, lines, buttons and
+     inputs inside any card resolve to their light-on-charcoal values in both themes. */
   .panel {
     position: relative;
-    background: var(--color-ink-2);
-    border: 1px solid var(--color-line);
+    --color-ink-2: #262527;
+    --color-fg: #eceee4;
+    --color-muted: #b5b5b5;
+    --color-faint: #9c9c9c;
+    --color-line: rgb(236 238 228 / 0.14);
+    --color-accent: #eceee4;
+    --color-accent-strong: #ffffff;
+    --color-accent-ink: #1c1c1c;
+    --color-danger: #ff8a9a;
+    --color-danger-strong: #ffa8b4;
+    --color-on-danger: #1c1c1c;
+    --color-warn: #eceee4;
+    --color-tint: rgb(236 238 228 / 0.07);
+    --color-tint-strong: rgb(236 238 228 / 0.14);
+    color-scheme: dark;
+    color: var(--color-fg);
+    background: #2f2e30;
+    border: 1px solid #3a3a3a;
   }
   /* The one card on a screen that matters most (auth form, composer). */
   .panel-lead {
-    border: 1.5px solid var(--color-accent);
+    border-color: #565656;
   }
   /* Header and sidebar bars: same paper as the page, divided by a rule. */
   .bar {
@@ -146,7 +161,7 @@ body {
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    border-radius: 9999px;
+    border-radius: 0.4375rem;
     padding: 0 1.25rem;
     font-weight: 600;
     font-size: 0.9375rem;
@@ -159,7 +174,7 @@ body {
     background-image: linear-gradient(var(--color-tint-strong), var(--color-tint-strong));
   }
   .btn:disabled {
-    opacity: 0.4;
+    opacity: 0.5;
     cursor: not-allowed;
   }
   .btn-primary {
@@ -171,7 +186,7 @@ body {
   }
   .btn-ghost {
     color: var(--color-fg);
-    border: 1.5px solid var(--color-fg);
+    border: 1px solid var(--color-fg);
     background: transparent;
   }
   .btn-ghost:hover:not(:disabled) {
@@ -188,8 +203,8 @@ body {
   .input {
     width: 100%;
     min-height: 2.75rem;
-    border-radius: 0.75rem;
-    border: 1.5px solid var(--color-muted);
+    border-radius: 0.4375rem;
+    border: 1px solid var(--color-line);
     background: var(--color-ink-2);
     padding: 0.6rem 0.85rem;
     color: var(--color-fg);
@@ -198,8 +213,8 @@ body {
     color: var(--color-faint);
   }
   .input:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 1px;
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
   .input:disabled {
     opacity: 0.5;
@@ -210,7 +225,7 @@ body {
     color: var(--color-accent);
     font-weight: 600;
     text-decoration: underline;
-    text-decoration-thickness: 1.5px;
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
   .link:hover {
@@ -218,7 +233,7 @@ body {
   }
 
   .skeleton {
-    border-radius: 0.5rem;
+    border-radius: 0.4375rem;
     background: var(--color-tint-strong);
     animation: var(--animate-shimmer);
   }
@@ -234,7 +249,7 @@ body {
     background: var(--color-tint-strong);
   }
   .theme-toggle svg {
-    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.15s ease-out;
   }
   .theme-toggle:hover svg {
     transform: rotate(-20deg);
@@ -299,6 +314,20 @@ body {
     font-weight: 600;
     color: var(--color-fg);
   }
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
 }
 
 input[type='checkbox'] {

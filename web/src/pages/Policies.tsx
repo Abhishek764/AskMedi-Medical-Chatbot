@@ -55,7 +55,7 @@ export default function Policies() {
       <TopProgress active={busy || policies === null} />
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         <section>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight">Policy comparison</h1>
+          <h1 className="font-display text-2xl font-bold">Policy comparison</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted">
             Compare what insurance policies exclude, clause by clause, with the page for every finding. Demo
             documents: the three FEMA Standard Flood Insurance Policy forms from the Code of Federal Regulations.

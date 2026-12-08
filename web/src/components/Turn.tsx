@@ -1,5 +1,5 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type {
   Citation,
@@ -16,8 +16,8 @@ import { CrisisCard, EmergencyCard, SafetyBanner } from './SafetyCards'
 import ShinyText from './reactbits/ShinyText'
 import { useEntrance } from '../lib/motion'
 
-/** A colour token's resolved value, for canvas-drawn text that cannot read CSS variables. */
-const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+/** A colour token's resolved value at `el`, for canvas-parsed colours that cannot read CSS variables. */
+const token = (el: Element, name: string) => getComputedStyle(el).getPropertyValue(name).trim()
 
 /** One chat turn as the UI shows it, built from saved messages or live stream events. */
 export interface TurnModel {
@@ -53,7 +53,7 @@ export function Turn({
   if (turn.role === 'user') {
     return (
       <div ref={ref} className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-accent-ink">
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-line bg-ink-2 px-4 py-2.5 text-accent">
           {turn.text}
         </p>
       </div>
@@ -104,10 +104,17 @@ export function Turn({
 
 /** Before the first sentence lands: the pipeline stage, shimmering, over skeleton lines. */
 function AnswerPending({ stage }: { stage?: string }) {
+  // Read the colours where the shimmer sits (inside a card), not at the root: cards re-scope the tokens.
+  const ref = useRef<HTMLDivElement>(null)
+  const [colors, setColors] = useState<[string, string] | null>(null)
+  useLayoutEffect(() => {
+    if (ref.current) setColors([token(ref.current, '--color-faint'), token(ref.current, '--color-accent')])
+  }, [])
+  const label = `${stage ?? 'Thinking'}…`
   return (
-    <div aria-live="polite" className="space-y-2.5 py-0.5">
-      <p className="tabular-nums text-xs">
-        <ShinyText text={`${stage ?? 'Thinking'}…`} color={token('--color-faint')} shineColor={token('--color-accent')} speed={1.8} />
+    <div ref={ref} aria-live="polite" className="space-y-2.5 py-0.5">
+      <p className="tabular-nums text-xs text-faint">
+        {colors ? <ShinyText text={label} color={colors[0]} shineColor={colors[1]} speed={1.8} /> : label}
       </p>
       <Skeleton className="h-3 w-[92%]" />
       <Skeleton className="h-3 w-[78%]" />

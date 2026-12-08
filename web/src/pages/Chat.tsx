@@ -155,7 +155,7 @@ export default function Chat() {
       ) : null}
 
       <aside
-        className={`${menuOpen ? 'translate-x-0' : '-translate-x-full'} bar fixed inset-y-0 left-0 z-30 flex w-72 flex-col rounded-none border-y-0 border-l-0 transition-transform duration-300 md:static md:translate-x-0 md:bg-transparent`}
+        className={`${menuOpen ? 'translate-x-0' : '-translate-x-full'} bar fixed inset-y-0 left-0 z-30 flex w-72 flex-col rounded-none border-y-0 border-l-0 transition-transform duration-200 ease-out md:static md:translate-x-0 md:bg-transparent`}
       >
         <div className="flex items-center justify-between p-4">
           <Logo to="/chat" />
@@ -212,7 +212,7 @@ export default function Chat() {
 
         <div className="border-t border-line p-3">
           <div className="flex items-center gap-3 px-2 py-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent font-display font-extrabold text-accent-ink">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent font-display font-bold text-accent-ink">
               {initial}
             </span>
             <div className="min-w-0">
@@ -352,7 +352,7 @@ function EmptyState({ onAsk }: { onAsk: (q: string) => void }) {
   return (
     <div ref={root} className="pt-[8vh] text-center">
       <Mark className="es-mark mx-auto block size-14 text-accent" />
-      <h1 className="es-title mt-6 font-display text-3xl font-extrabold tracking-tight text-accent sm:text-4xl">
+      <h1 className="es-title mt-6 font-display text-3xl font-bold text-accent sm:text-4xl">
         What would you like to know?
       </h1>
       <p className="es-copy mx-auto mt-2 max-w-md text-sm text-muted">
