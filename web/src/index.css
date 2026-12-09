@@ -1,39 +1,44 @@
 @import 'tailwindcss';
 
 /*
- * AskMedi design tokens, Awwwards-style system: a neutral grey canvas (#E4E4E4), Inter throughout,
- * charcoal raised cards (#2F2E30) and near-black type. One cool accent (#5E6AD2) is kept for focus only.
- * Token names are semantic: "ink" is the page ground, "fg" is body text, "accent" is the strongest ink
- * (headings, primary buttons, the stippled heart). Cards re-scope the same tokens (see .panel), so any
- * utility inside a card resolves to its light-on-charcoal value.
+ * AskMedi design tokens. Colours: a neutral grey ground (#E4E4E4), white raised cards, near-black
+ * type and one clinical green (#1D6B50) for the accent, actions and focus; green already marks a
+ * cited sentence. Shape and type follow the mobile app (mobile/lib/theme/tokens.dart): Plus Jakarta
+ * Sans for display, Figtree for text, radii 10 / 16 / 24.
+ * Token names are semantic: "ink" is the page ground, "fg" is body text, "accent" the green.
  */
 @theme {
-  --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Code', monospace;
+  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, 'Cascadia Code', monospace;
 
   --color-ink: #e4e4e4;
-  --color-ink-2: #efefef;
-  --color-fg: #3c3c3c;
-  --color-muted: #4d4d4d;
-  --color-faint: #646464;
-  --color-line: rgb(28 28 28 / 0.14);
-  --color-accent: #1c1c1c;
-  --color-accent-strong: #2f2e30;
-  --color-accent-ink: #eceee4;
+  --color-ink-2: #ededed;
+  --color-fg: #1c1c1c;
+  --color-muted: #444444;
+  --color-faint: #5c5c5c;
+  --color-line: rgb(28 28 28 / 0.12);
+  --color-accent: #1d6b50;
+  --color-accent-strong: #165840;
+  --color-accent-ink: #ffffff;
+  --color-signal: #1d6b50;
   --color-danger: #b00d27;
   --color-danger-strong: #8f0a1f;
   --color-on-danger: #fff8f8;
-  --color-warn: #3c3c3c;
-  --color-focus: #5e6ad2;
-  /* Neutral washes for hover, pressed and loading states. */
-  --color-tint: rgb(28 28 28 / 0.06);
-  --color-tint-strong: rgb(28 28 28 / 0.12);
+  --color-warn: #8a5a00;
+  --color-focus: #1d6b50;
+  --color-tint: rgb(28 28 28 / 0.05);
+  --color-tint-strong: rgb(28 28 28 / 0.1);
 
-  /* One 7px radius for every card, panel and button (scale: 2, 3, 4, 6, 7, 8, 9). */
-  --radius-xl: 0.4375rem;
-  --radius-2xl: 0.4375rem;
-  --radius-3xl: 0.4375rem;
+  /* Radii from the phone: chip 10, control 16, panel 24. */
+  --radius-lg: 0.625rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.5rem;
+
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.28);
+  --shadow-lift: 0 0 0 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.05), 0 22px 48px -22px rgb(0 0 0 / 0.38);
+  --shadow-glow: 0 12px 30px -14px color-mix(in srgb, var(--color-accent) 60%, transparent);
 
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
   --animate-progress: progress 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
@@ -59,33 +64,37 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* Dark theme: the overlay surface becomes the page; cards stay charcoal. */
+/* Dark theme: deep forest ground (the landing's results band), mint accent. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-ink: #191919;
-  --color-ink-2: #232323;
-  --color-fg: #eceee4;
-  --color-muted: #b5b5b5;
-  --color-faint: #9c9c9c;
-  --color-line: rgb(236 238 228 / 0.12);
-  --color-accent: #eceee4;
-  --color-accent-strong: #ffffff;
-  --color-accent-ink: #191919;
+  --color-ink: #0f1513;
+  --color-ink-2: #18201c;
+  --color-fg: #e8efe9;
+  --color-muted: #b9c6bf;
+  --color-faint: #93a39a;
+  --color-line: rgb(232 239 233 / 0.12);
+  --color-accent: #8fd6b4;
+  --color-accent-strong: #b2e6cd;
+  --color-accent-ink: #0d2018;
+  --color-signal: #8fd6b4;
   --color-danger: #ff8a9a;
   --color-danger-strong: #ffa8b4;
   --color-on-danger: #1c1c1c;
-  --color-warn: #eceee4;
-  --color-tint: rgb(236 238 228 / 0.07);
-  --color-tint-strong: rgb(236 238 228 / 0.14);
+  --color-warn: #f0c36b;
+  --color-focus: #8fd6b4;
+  --color-tint: rgb(232 239 233 / 0.06);
+  --color-tint-strong: rgb(232 239 233 / 0.12);
+  --shadow-card: 0 0 0 1px rgb(232 239 233 / 0.1);
+  --shadow-lift: 0 0 0 1px rgb(232 239 233 / 0.14), 0 24px 48px -24px rgb(0 0 0 / 0.8);
 }
 
 /* Sky used by the theme switch. Fixed colours: the theme swaps while the sky is on screen. */
 :root {
-  --sky-night: #191919;
-  --sky-night-high: #2f2e30;
+  --sky-night: #0f1513;
+  --sky-night-high: #1a3a2d;
   --sky-day: #e4e4e4;
-  --sky-horizon: #939393;
-  --sky-dawn: #b5b5b5;
+  --sky-horizon: #6f9c86;
+  --sky-dawn: #b9d8c8;
   --sky-sun: #ffffff;
   --sky-sun-rim: #eceee4;
   --sky-star: #eceee4;
@@ -93,13 +102,16 @@
 
 html {
   background-color: var(--color-ink);
+  background-image:
+    radial-gradient(60% 45% at 12% -5%, rgb(29 107 80 / 0.08), transparent 70%),
+    radial-gradient(50% 40% at 105% 105%, rgb(29 107 80 / 0.06), transparent 70%);
+  background-attachment: fixed;
   color: var(--color-fg);
   font-family: var(--font-sans);
   font-size: 16px;
-  font-weight: 500;
-  font-feature-settings: 'cv11', 'ss01';
+  font-weight: 400;
   caret-color: var(--color-accent);
-  scrollbar-color: var(--color-muted) var(--color-ink);
+  scrollbar-color: var(--color-faint) transparent;
   overflow-x: clip;
 }
 
@@ -113,6 +125,12 @@ body {
   color: var(--color-accent-ink);
 }
 
+:root[data-theme='dark'] {
+  background-image:
+    radial-gradient(55% 45% at 10% -8%, rgb(44 111 83 / 0.35), transparent 70%),
+    radial-gradient(45% 40% at 100% 110%, rgb(26 58 45 / 0.6), transparent 70%);
+}
+
 /* Default focus ring, in the base layer so an element's own utilities can replace it. */
 @layer base {
   :focus-visible {
@@ -122,32 +140,23 @@ body {
 }
 
 @layer components {
-  /* Card: a charcoal raised surface. It re-scopes the colour tokens, so text, lines, buttons and
-     inputs inside any card resolve to their light-on-charcoal values in both themes. */
+  /* Card: a white raised surface with a hairline and a soft shadow, like the landing's windows.
+     In the dark theme it is one step up from the forest ground. */
   .panel {
     position: relative;
-    --color-ink-2: #262527;
-    --color-fg: #eceee4;
-    --color-muted: #b5b5b5;
-    --color-faint: #9c9c9c;
-    --color-line: rgb(236 238 228 / 0.14);
-    --color-accent: #eceee4;
-    --color-accent-strong: #ffffff;
-    --color-accent-ink: #1c1c1c;
-    --color-danger: #ff8a9a;
-    --color-danger-strong: #ffa8b4;
-    --color-on-danger: #1c1c1c;
-    --color-warn: #eceee4;
-    --color-tint: rgb(236 238 228 / 0.07);
-    --color-tint-strong: rgb(236 238 228 / 0.14);
-    color-scheme: dark;
+    --color-ink-2: #f4f4f3;
     color: var(--color-fg);
-    background: #2f2e30;
-    border: 1px solid #3a3a3a;
+    background: #ffffff;
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-card);
+  }
+  :root[data-theme='dark'] .panel {
+    --color-ink-2: #222b26;
+    background: #18201c;
   }
   /* The one card on a screen that matters most (auth form, composer). */
   .panel-lead {
-    border-color: #565656;
+    box-shadow: var(--shadow-lift);
   }
   /* Header and sidebar bars: same paper as the page, divided by a rule. */
   .bar {
@@ -161,7 +170,7 @@ body {
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    border-radius: 0.4375rem;
+    border-radius: 1rem;
     padding: 0 1.25rem;
     font-weight: 600;
     font-size: 0.9375rem;
@@ -186,8 +195,11 @@ body {
   }
   .btn-ghost {
     color: var(--color-fg);
-    border: 1px solid var(--color-fg);
+    border: 1px solid rgb(from var(--color-fg) r g b / 0.22);
     background: transparent;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: rgb(from var(--color-fg) r g b / 0.4);
   }
   .btn-ghost:hover:not(:disabled) {
     background: var(--color-tint);
@@ -203,7 +215,7 @@ body {
   .input {
     width: 100%;
     min-height: 2.75rem;
-    border-radius: 0.4375rem;
+    border-radius: 1rem;
     border: 1px solid var(--color-line);
     background: var(--color-ink-2);
     padding: 0.6rem 0.85rem;
@@ -223,7 +235,7 @@ body {
 
   .link {
     color: var(--color-accent);
-    font-weight: 600;
+    font-weight: 500;
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -233,7 +245,7 @@ body {
   }
 
   .skeleton {
-    border-radius: 0.4375rem;
+    border-radius: 0.625rem;
     background: var(--color-tint-strong);
     animation: var(--animate-shimmer);
   }
@@ -311,12 +323,12 @@ body {
   /* Small label (sidebar groups, "Sources", step counters): body face, a step down, sentence case. */
   .label {
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-fg);
   }
   .eyebrow {
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-muted);
   }
 }
@@ -348,4 +360,85 @@ select.input option {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Waiting for an answer (components/AnswerWait.tsx): small pieces, transform and opacity only. */
+.wait-orb {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+.wait-orb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-accent);
+  animation: wait-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes wait-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+.wait-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.35rem 0.25rem;
+  color: var(--color-faint);
+  transition: color 0.3s;
+}
+.wait-step__dot {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex: none;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-line);
+  transition: background-color 0.3s, border-color 0.3s;
+}
+.wait-step--done { color: var(--color-muted); }
+.wait-step--done .wait-step__dot { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.wait-step--now { color: var(--color-fg); }
+.wait-step--now .wait-step__dot { border-color: var(--color-accent); }
+.wait-step--now .wait-step__dot::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  animation: var(--animate-shimmer);
+}
+.wait-source {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-line);
+  color: var(--color-muted);
+  animation: wait-scan 1.35s ease-in-out infinite;
+}
+@keyframes wait-scan {
+  0%, 100% { opacity: 0.45; transform: none; }
+  40% { opacity: 1; transform: translateY(-2px); }
+}
+.breathe {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 40% 35%, var(--color-accent-strong), var(--color-accent));
+  opacity: 0.85;
+  transition: transform 4s cubic-bezier(0.37, 0, 0.63, 1);
+}
+.breathe--in { transform: scale(1.35); }
+.breathe--out { transform: scale(0.8); }
+@media (prefers-reduced-motion: reduce) {
+  .wait-orb::after, .wait-source, .wait-step--now .wait-step__dot::after { animation: none; }
+  .breathe { transition: none; transform: none; }
 }

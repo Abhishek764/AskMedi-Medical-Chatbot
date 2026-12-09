@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { gsap } from './motion'
 
 /**
- * Light (yellow paper, cobalt ink) and dark (cobalt night, yellow ink) themes.
+ * Light (grey paper, green accent) and dark (deep forest, mint accent) themes.
  * The choice lives on <html data-theme>; index.html sets it before first paint.
  * Switching plays a short sky: the sun rises through dawn into light, or sets through dusk into dark.
  */

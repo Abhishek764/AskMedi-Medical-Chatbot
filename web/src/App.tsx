@@ -1,11 +1,10 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { AppSkeleton } from './components/Layout'
 import { Consent, Forgot, Login, Register } from './pages/Auth'
 import Admin from './pages/Admin'
 import Chat from './pages/Chat'
-import Landing from './pages/Landing'
 import Policies from './pages/Policies'
 import Settings from './pages/Settings'
 
@@ -34,7 +33,18 @@ function SignedIn({ children }: { children: ReactNode }) {
   return user.consent_required ? children : <Navigate to="/chat" replace />
 }
 
-/** Signed-out only (landing, sign-in, sign-up). */
+/**
+ * The landing page is a static file served at "/" (public/index.html), outside this app.
+ * Any in-app move to "/" (signing out, an unknown route) leaves the app and loads it.
+ */
+function LandingPage() {
+  useEffect(() => {
+    window.location.replace('/')
+  }, [])
+  return <Loading />
+}
+
+/** Signed-out only (sign-in, sign-up). */
 function Public({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
   if (loading) return <Loading />
@@ -46,7 +56,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Public><Landing /></Public>} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Public><Login /></Public>} />
           <Route path="/register" element={<Public><Register /></Public>} />
           <Route path="/forgot" element={<Public><Forgot /></Public>} />

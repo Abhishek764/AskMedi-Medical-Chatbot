@@ -21,9 +21,9 @@ export function Mark({ className = 'size-7' }: { className?: string }) {
 
 export function Logo({ to = '/' }: { to?: string }) {
   return (
-    <Link to={to} className="flex items-center gap-2 rounded-md text-accent" aria-label="AskMedi home">
-      <Mark className="size-8" />
-      <span className="font-display text-lg font-bold">AskMedi</span>
+    <Link to={to} className="flex items-center gap-2 rounded-md text-fg" aria-label="AskMedi home">
+      <Mark className="size-7 text-accent" />
+      <span className="font-display text-lg font-bold tracking-[-0.02em]">AskMedi</span>
     </Link>
   )
 }
@@ -97,7 +97,7 @@ export function CardPage({ title, subtitle, children }: { title: string; subtitl
           <Logo />
         </div>
         <section className="cp-card panel panel-lead rounded-xl p-7 sm:p-8">
-          <h1 className="font-display text-2xl font-bold">{title}</h1>
+          <h1 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">{title}</h1>
           {subtitle ? <p className="mt-1.5 text-sm text-muted">{subtitle}</p> : null}
           <div className="mt-6">{children}</div>
         </section>

@@ -1,5 +1,5 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '../api/client'
 import type {
   Citation,
@@ -13,11 +13,8 @@ import { Citations, WithMarkers } from './Citations'
 import { MedicineCards, TriageCard } from './MedicineCheck'
 import { Mark, Skeleton } from './Layout'
 import { CrisisCard, EmergencyCard, SafetyBanner } from './SafetyCards'
-import ShinyText from './reactbits/ShinyText'
+import { AnswerWait } from './AnswerWait'
 import { useEntrance } from '../lib/motion'
-
-/** A colour token's resolved value at `el`, for canvas-parsed colours that cannot read CSS variables. */
-const token = (el: Element, name: string) => getComputedStyle(el).getPropertyValue(name).trim()
 
 /** One chat turn as the UI shows it, built from saved messages or live stream events. */
 export interface TurnModel {
@@ -53,7 +50,7 @@ export function Turn({
   if (turn.role === 'user') {
     return (
       <div ref={ref} className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-line bg-ink-2 px-4 py-2.5 text-accent">
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent px-4 py-2.5 leading-relaxed text-accent-ink shadow-glow">
           {turn.text}
         </p>
       </div>
@@ -62,8 +59,8 @@ export function Turn({
   const refused = turn.status === 'refused' || turn.status === 'error'
   return (
     <div ref={ref} className="flex gap-3">
-      <span aria-hidden className="mt-0.5 grid size-8 shrink-0 place-items-center text-accent">
-        <Mark className="size-7" />
+      <span aria-hidden className="mt-1 hidden size-8 shrink-0 place-items-center rounded-lg bg-accent text-accent-ink sm:grid">
+        <Mark className="size-[18px]" />
       </span>
       <div className="min-w-0 max-w-[92%] flex-1 space-y-2">
       {turn.banners.map((b) => (
@@ -76,16 +73,16 @@ export function Turn({
       {turn.emergency ? <EmergencyCard data={turn.emergency} /> : null}
       {!turn.crisis && !turn.emergency && !turn.triage && (turn.text || turn.medicines || turn.status === 'streaming') ? (
         <div
-          className={`rounded-2xl rounded-tl-md px-4 py-3.5 ${
+          className={`rounded-2xl rounded-tl-sm px-5 py-4 ${
             refused ? 'border border-dashed border-line bg-fg/[0.02] text-muted' : 'panel text-fg'
           }`}
         >
           {turn.text || turn.medicines ? (
-            <p className="leading-relaxed">
+            <p className="text-[1.0625rem] leading-[1.7]">
               <WithMarkers text={turn.text} />
             </p>
           ) : (
-            <AnswerPending stage={turn.stage} />
+            <AnswerWait stage={turn.stage} />
           )}
           {turn.medicines ? (
             <div className="mt-3">
@@ -98,27 +95,6 @@ export function Turn({
       ) : null}
       {turn.messageId && turn.status === 'complete' ? <Feedback messageId={turn.messageId} /> : null}
       </div>
-    </div>
-  )
-}
-
-/** Before the first sentence lands: the pipeline stage, shimmering, over skeleton lines. */
-function AnswerPending({ stage }: { stage?: string }) {
-  // Read the colours where the shimmer sits (inside a card), not at the root: cards re-scope the tokens.
-  const ref = useRef<HTMLDivElement>(null)
-  const [colors, setColors] = useState<[string, string] | null>(null)
-  useLayoutEffect(() => {
-    if (ref.current) setColors([token(ref.current, '--color-faint'), token(ref.current, '--color-accent')])
-  }, [])
-  const label = `${stage ?? 'Thinking'}…`
-  return (
-    <div ref={ref} aria-live="polite" className="space-y-2.5 py-0.5">
-      <p className="tabular-nums text-xs text-faint">
-        {colors ? <ShinyText text={label} color={colors[0]} shineColor={colors[1]} speed={1.8} /> : label}
-      </p>
-      <Skeleton className="h-3 w-[92%]" />
-      <Skeleton className="h-3 w-[78%]" />
-      <Skeleton className="h-3 w-[55%]" />
     </div>
   )
 }
@@ -158,7 +134,7 @@ function Feedback({ messageId }: { messageId: string }) {
     }
   }
   return (
-    <div className="flex items-center gap-1 pl-1 text-xs text-faint">
+    <div className="flex items-center gap-1 pl-1 text-[13px] text-faint">
       <span className="mr-1">{sent ? 'Thanks for the feedback' : 'Was this helpful?'}</span>
       <button
         type="button"

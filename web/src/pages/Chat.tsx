@@ -98,14 +98,16 @@ export default function Chat() {
     setError(null)
     setInput('')
     let convId = id
+    // Show the question and the live wait at once: creating the conversation is the slow step when
+    // the free server is waking, and an empty screen is what makes a wait feel long.
+    const key = crypto.randomUUID()
+    setTurns((t) => [...t, userTurn(`${key}-q`, q), pendingAssistant(key)])
     try {
       if (!convId) {
         convId = (await api.createConversation()).id
         justCreated.current = convId
         navigate(`/chat/${convId}`, { replace: true })
       }
-      const key = crypto.randomUUID()
-      setTurns((t) => [...t, userTurn(`${key}-q`, q), pendingAssistant(key)])
       abort.current = new AbortController()
       for await (const ev of api.ask(convId, answer ?? q, abort.current.signal)) {
         setTurns((t) => t.map((turn) => (turn.key === key ? applyEvent(turn, ev) : turn)))
@@ -114,7 +116,10 @@ export default function Chat() {
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         setError(err instanceof ApiError ? err.message : 'Connection problem. Check your network and send again.')
-        setTurns((t) => t.filter((turn) => turn.status !== 'streaming'))
+        const created = Boolean(convId)
+        setTurns((t) => t.filter((turn) => turn.status !== 'streaming' && (created || turn.key !== `${key}-q`)))
+        // The conversation never started: put the question back so it can be sent again in one tap.
+        if (!created) setInput(q)
       }
     } finally {
       setBusy(false)
@@ -155,7 +160,7 @@ export default function Chat() {
       ) : null}
 
       <aside
-        className={`${menuOpen ? 'translate-x-0' : '-translate-x-full'} bar fixed inset-y-0 left-0 z-30 flex w-72 flex-col rounded-none border-y-0 border-l-0 transition-transform duration-200 ease-out md:static md:translate-x-0 md:bg-transparent`}
+        className={`${menuOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-30 flex w-72 flex-col border-r border-line bg-ink-2 transition-transform duration-200 ease-out md:static md:translate-x-0`}
       >
         <div className="flex items-center justify-between p-4">
           <Logo to="/chat" />
@@ -166,8 +171,8 @@ export default function Chat() {
             </button>
           </div>
         </div>
-        <Link to="/chat" onClick={close} className="btn btn-ghost mx-4 justify-start">
-          <MessageSquarePlus className="size-4 text-accent" aria-hidden />
+        <Link to="/chat" onClick={close} className="btn btn-primary mx-4 justify-start">
+          <MessageSquarePlus className="size-4" aria-hidden />
           New chat
         </Link>
 
@@ -184,7 +189,7 @@ export default function Chat() {
                 <div
                   key={c.id}
                   className={`group relative flex items-center rounded-xl transition-colors ${
-                    current ? 'bg-accent/10 text-fg' : 'text-muted hover:bg-fg/5 hover:text-fg'
+                    current ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-fg/5 hover:text-fg'
                   }`}
                 >
                   {current ? <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" /> : null}
@@ -212,7 +217,7 @@ export default function Chat() {
 
         <div className="border-t border-line p-3">
           <div className="flex items-center gap-3 px-2 py-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent font-display font-bold text-accent-ink">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent/12 font-display font-medium text-accent">
               {initial}
             </span>
             <div className="min-w-0">
@@ -240,7 +245,7 @@ export default function Chat() {
       </aside>
 
       <main className="relative flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-2 border-b border-line px-3 py-2.5 md:hidden">
+        <header className="flex items-center gap-2 border-b border-line bg-ink-2 px-3 py-2.5 md:hidden">
           <button className="btn min-h-10 px-2" onClick={() => setMenuOpen(true)} aria-label="Open menu">
             <Menu className="size-5" />
           </button>
@@ -278,7 +283,7 @@ export default function Chat() {
                 {error}
               </p>
             ) : null}
-            <div className="panel panel-lead flex items-end gap-2 rounded-2xl p-2 focus-within:ring-1 focus-within:ring-accent">
+            <div className="panel panel-lead flex items-end gap-2 rounded-2xl p-2 transition-shadow focus-within:ring-2 focus-within:ring-accent/60">
               <textarea
                 ref={box}
                 value={input}
@@ -288,7 +293,7 @@ export default function Chat() {
                 maxLength={MAX}
                 placeholder="Ask a health or medicine question…"
                 aria-label="Your question"
-                className="max-h-[200px] min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[0.9375rem] text-fg outline-none placeholder:text-faint"
+                className="max-h-[200px] min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-base text-fg outline-none placeholder:text-faint"
               />
               {busy ? (
                 <button
@@ -300,12 +305,12 @@ export default function Chat() {
                   <Square className="size-4 fill-current" />
                 </button>
               ) : (
-                <button disabled={!input.trim()} aria-label="Send" className="btn btn-primary size-11 shrink-0 p-0">
+                <button disabled={!input.trim()} aria-label="Send" className="btn btn-primary size-11 shrink-0 rounded-xl p-0 disabled:bg-fg/10 disabled:text-faint disabled:opacity-100">
                   <ArrowUp className="size-5" strokeWidth={2.5} />
                 </button>
               )}
             </div>
-            <p className="mt-2 flex justify-between gap-4 px-1 text-[11px] text-faint">
+            <p className="mt-2 flex justify-between gap-4 px-1 text-xs leading-relaxed text-faint">
               <span>{DISCLAIMER}</span>
               {input.length > MAX * 0.8 ? (
                 <span className="shrink-0 tabular-nums">
@@ -351,11 +356,13 @@ function EmptyState({ onAsk }: { onAsk: (q: string) => void }) {
   )
   return (
     <div ref={root} className="pt-[8vh] text-center">
-      <Mark className="es-mark mx-auto block size-14 text-accent" />
-      <h1 className="es-title mt-6 font-display text-3xl font-bold text-accent sm:text-4xl">
+      <span className="es-mark mx-auto grid size-14 place-items-center rounded-2xl bg-accent text-accent-ink shadow-glow">
+        <Mark className="size-7" />
+      </span>
+      <h1 className="es-title mt-7 font-display text-4xl font-extrabold tracking-[-0.03em] text-fg sm:text-5xl">
         What would you like to know?
       </h1>
-      <p className="es-copy mx-auto mt-2 max-w-md text-sm text-muted">
+      <p className="es-copy mx-auto mt-3 max-w-md text-base text-muted">
         Ask about a condition, a symptom or a medicine. Every answer cites its sources.
       </p>
       <div className="mt-9 grid gap-3 text-left sm:grid-cols-2">
@@ -371,13 +378,15 @@ function ExampleCard({ icon: Icon, kind, q, onAsk }: (typeof EXAMPLES)[number] &
   return (
     <button
       onClick={() => onAsk(q)}
-      className="es-card panel group rounded-2xl px-4 py-3.5 text-left transition-colors hover:border-accent"
+      className="es-card panel group flex flex-col items-start justify-start rounded-2xl px-4 py-4 text-left transition-shadow hover:shadow-[var(--shadow-lift)]"
     >
-      <span className="label flex items-center gap-1.5 text-faint group-hover:text-accent">
-        <Icon className="size-3.5" aria-hidden />
+      <span className="label flex items-center gap-2 text-faint group-hover:text-accent">
+        <span className="grid size-6 place-items-center rounded-md bg-accent/10 text-accent">
+          <Icon className="size-3.5" aria-hidden />
+        </span>
         {kind}
       </span>
-      <span className="mt-1.5 block text-sm text-fg">{q}</span>
+      <span className="mt-2 block text-[0.9375rem] text-fg">{q}</span>
     </button>
   )
 }

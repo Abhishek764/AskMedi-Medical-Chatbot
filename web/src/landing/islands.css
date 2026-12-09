@@ -1,0 +1,18 @@
+/* ThreeUI shader grounds on the landing. Only the rules these two components need, taken from
+   @designcodeio/threeui/style.css (MIT), so the package's global stylesheet stays out of the page.
+   The host isolates, so the layer at z-index -1 paints above the host's own ground and below all of
+   its content; :where() keeps the host's own position rules (the kit's) in charge. */
+:where([data-threeui]) { position: relative; }
+[data-threeui] { isolation: isolate; }
+.tu-layer { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.9s ease-out; border-radius: inherit; overflow: hidden; }
+.tu-live > .tu-layer { opacity: var(--tu-opacity, 1); }
+.tu-layer .threeui-background { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: transparent; }
+.tu-layer .threeui-background > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .tu-layer { transition: none; } }
+/* still fallback for the emerald horizon when its shader cannot run: the same glow, drawn in CSS */
+.tu-layer .threeui-background.emerald-horizon {
+  background:
+    radial-gradient(70% 38% at 30% 100%, rgb(13 204 51 / 0.85), transparent 70%),
+    radial-gradient(70% 38% at 75% 100%, rgb(0 255 128 / 0.7), transparent 70%),
+    #000500;
+}
