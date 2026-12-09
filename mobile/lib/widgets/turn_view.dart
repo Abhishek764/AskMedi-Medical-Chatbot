@@ -71,7 +71,12 @@ class TurnView extends StatelessWidget {
     }
 
     if (t.status == 'aborted') {
-      children.add(const Text('Stopped.', style: TextStyle(color: Palette.faint, fontSize: TypeScale.small)));
+      children.add(
+        const Text(
+          'Stopped.',
+          style: TextStyle(color: Palette.faint, fontSize: TypeScale.small),
+        ),
+      );
     }
 
     final showFooter = !t.streaming && t.messageId != null && (t.status == 'complete');
@@ -84,7 +89,6 @@ class TurnView extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 620),
         child: Glass(
-          blur: false,
           radius: 22,
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: Column(
@@ -150,7 +154,10 @@ class _Body extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(t.text, style: const TextStyle(color: Palette.muted, fontSize: TypeScale.body, height: 1.5)),
+            child: Text(
+              t.text,
+              style: const TextStyle(color: Palette.muted, fontSize: TypeScale.body, height: 1.5),
+            ),
           ),
         ],
       );
@@ -165,7 +172,10 @@ class _Body extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(t.text, style: const TextStyle(color: Palette.fg, fontSize: TypeScale.body, height: 1.5)),
+            child: Text(
+              t.text,
+              style: const TextStyle(color: Palette.fg, fontSize: TypeScale.body, height: 1.5),
+            ),
           ),
         ],
       );
@@ -185,12 +195,12 @@ class _Stage extends StatelessWidget {
       label: label,
       child: Row(
         children: [
-          const SizedBox.square(
-            dimension: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+          const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           const SizedBox(width: 10),
-          Text(label, style: const TextStyle(color: Palette.muted, fontSize: TypeScale.small)),
+          Text(
+            label,
+            style: const TextStyle(color: Palette.muted, fontSize: TypeScale.small),
+          ),
         ],
       ),
     );

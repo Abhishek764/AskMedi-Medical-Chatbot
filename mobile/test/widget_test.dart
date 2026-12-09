@@ -4,7 +4,6 @@ import 'package:askmedi/auth/session.dart';
 import 'package:askmedi/chat/chat_controller.dart';
 import 'package:askmedi/pages/history_page.dart';
 import 'package:askmedi/ui/glass.dart';
-import 'package:flutter/rendering.dart' show RenderBackdropFilter;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -72,7 +71,7 @@ void main() {
     up = true;
     await tester.tap(find.text('Try again'));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('What would you like to know?'), findsOneWidget);
+    expect(find.text('How can I help with your health today?'), findsOneWidget);
   });
 
   testWidgets('signed in: empty chat shows the starters', (tester) async {
@@ -102,36 +101,19 @@ void main() {
     await tester.pumpWidget(AskMediApp(session: session, chat: chat));
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('What would you like to know?'), findsOneWidget);
-    expect(find.text('What can I take for a headache?'), findsOneWidget);
+    expect(find.text('How can I help with your health today?'), findsOneWidget);
+    expect(find.text('Headache medicine'), findsOneWidget);
+    expect(find.text('Cited answers'), findsOneWidget);
     expect(find.bySemanticsLabel('Your chats'), findsWidgets);
 
-    // The top bar and composer blur the same backdrop, so they share one snapshot of it.
-    final blurs = tester.renderObjectList<RenderBackdropFilter>(find.byType(BackdropFilter)).toList();
-    expect(blurs.length, greaterThanOrEqualTo(2));
-    expect(blurs.first.backdropKey, isNotNull);
-    expect(blurs.map((b) => b.backdropKey).toSet(), hasLength(1));
+    // Nothing on the home screen re-renders what is behind it: no backdrop blur anywhere.
+    expect(find.byType(BackdropFilter), findsNothing);
 
-    // The shared snapshot is taken at the first glass pane, so both fades must already be
-    // painted by then, or the composer blurs unfaded text.
-    final layers = tester
-        .widget<Stack>(find.descendant(of: find.byType(BackdropGroup), matching: find.byType(Stack)).first)
-        .children;
-    bool hasBlur(Widget w) =>
-        find.descendant(of: find.byWidget(w), matching: find.byType(BackdropFilter)).evaluate().isNotEmpty;
-    bool isFade(Widget w) => w is Positioned && w.child is IgnorePointer;
-    final lastFade = layers.lastIndexWhere(isFade);
-    expect(lastFade, greaterThanOrEqualTo(0));
-    expect(layers.indexWhere(hasBlur), greaterThan(lastFade));
-
-    // A chat update (every streamed chunk) keeps the same group, so the chrome is not repainted.
-    final key = blurs.first.backdropKey;
+    // A chat update (every streamed chunk) keeps the page's chrome, it is not rebuilt anew.
+    final bar = tester.element(find.bySemanticsLabel('Your chats').first);
     chat.newChat();
     await tester.pump();
-    expect(
-      tester.renderObjectList<RenderBackdropFilter>(find.byType(BackdropFilter)).first.backdropKey,
-      same(key),
-    );
+    expect(tester.element(find.bySemanticsLabel('Your chats').first), same(bar));
   });
 
   test('history dates read like a person would say them', () {
@@ -143,4 +125,3 @@ void main() {
     expect(whenLabel(DateTime(2025, 10, 1), now), '1 Oct 2025');
   });
 }
-

@@ -61,6 +61,9 @@ android {
     buildTypes {
         release {
             signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else null
+            // R8: strip unused code and resources, so the app installs smaller and loads less.
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
     }
 }

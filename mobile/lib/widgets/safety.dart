@@ -17,10 +17,7 @@ class CrisisCard extends StatelessWidget {
       liveRegion: true,
       child: Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Palette.signal,
-          borderRadius: BorderRadius.circular(Radii.panel),
-        ),
+        decoration: BoxDecoration(color: Palette.signal, borderRadius: BorderRadius.circular(Radii.panel)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -28,13 +25,16 @@ class CrisisCard extends StatelessWidget {
               'You don’t have to go through this alone',
               style: TextStyle(
                 fontFamily: Faces.display,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontSize: TypeScale.lead,
                 color: Palette.onSignal,
               ),
             ),
             const SizedBox(height: 6),
-            Text(data.message, style: const TextStyle(color: Palette.onSignal, fontSize: TypeScale.small, height: 1.5)),
+            Text(
+              data.message,
+              style: const TextStyle(color: Palette.onSignal, fontSize: TypeScale.small, height: 1.5),
+            ),
             const SizedBox(height: 12),
             for (final h in data.helplines) ...[
               _CallButton(phone: h.phone, dark: true),
@@ -72,10 +72,7 @@ class EmergencyCard extends StatelessWidget {
       liveRegion: true,
       child: Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Palette.danger,
-          borderRadius: BorderRadius.circular(Radii.panel),
-        ),
+        decoration: BoxDecoration(color: Palette.danger, borderRadius: BorderRadius.circular(Radii.panel)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -83,13 +80,16 @@ class EmergencyCard extends StatelessWidget {
               'This may be a medical emergency',
               style: TextStyle(
                 fontFamily: Faces.display,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontSize: TypeScale.lead,
                 color: Palette.onDanger,
               ),
             ),
             const SizedBox(height: 6),
-            Text(data.message, style: const TextStyle(color: Palette.onDanger, fontSize: TypeScale.small, height: 1.5)),
+            Text(
+              data.message,
+              style: const TextStyle(color: Palette.onDanger, fontSize: TypeScale.small, height: 1.5),
+            ),
             const SizedBox(height: 14),
             _CallButton(phone: data.number, dark: true, onDanger: true),
           ],
@@ -166,7 +166,14 @@ class SafetyBanner extends StatelessWidget {
             ),
             if (phone != null) ...[
               const SizedBox(width: 8),
-              Text(phone, style: const TextStyle(color: Palette.signal, fontWeight: FontWeight.w700, fontSize: TypeScale.small)),
+              Text(
+                phone,
+                style: const TextStyle(
+                  color: Palette.signal,
+                  fontWeight: FontWeight.w700,
+                  fontSize: TypeScale.small,
+                ),
+              ),
             ],
           ],
         ),

@@ -99,7 +99,6 @@ Future<void> showSource(BuildContext context, Citation c) {
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: Glass(
           strong: true,
-          dense: true,
           radius: 28,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
@@ -110,10 +109,7 @@ Future<void> showSource(BuildContext context, Citation c) {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(
-                    color: Palette.glassEdge,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+                  decoration: BoxDecoration(color: Palette.glassEdge, borderRadius: BorderRadius.circular(2)),
                 ),
               ),
               const SizedBox(height: 18),
@@ -188,7 +184,9 @@ class SourceList extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
-                    ExcludeSemantics(child: CitationChip(number: c.position, citation: c)),
+                    ExcludeSemantics(
+                      child: CitationChip(number: c.position, citation: c),
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(

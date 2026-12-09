@@ -8,14 +8,16 @@ import 'chat/chat_controller.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // Draw under the status and navigation bars; the glass chrome pads itself with SafeArea.
+  // Draw under the status and navigation bars; the floating chrome pads itself with SafeArea.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       systemNavigationBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      statusBarBrightness: Brightness.dark,
+      // Dark icons on the light ground.
+      statusBarIconBrightness: Brightness.dark,
+      systemNavigationBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
     ),
   );
 

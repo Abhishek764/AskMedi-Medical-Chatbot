@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -9,70 +7,47 @@ bool calm(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) 
 
 Duration motion(BuildContext context, Duration d) => calm(context) ? Duration.zero : d;
 
-/// Saturation boost applied to what is behind the glass, so colours stay vivid through the blur
-/// instead of turning grey. That is most of what makes glass read as "liquid".
-const _saturate = ui.ColorFilter.matrix(<double>[
-  1.45, -0.35, -0.1, 0, 0, //
-  -0.15, 1.25, -0.1, 0, 0, //
-  -0.15, -0.35, 1.5, 0, 0, //
-  0, 0, 0, 1, 0, //
-]);
-
-/// A pane of liquid glass: blurred, saturated backdrop, a tinted fill, a bright rim on the
-/// lit edge, a specular sheen across the top and a darker lip along the bottom.
-///
-/// [blur] is for chrome that content scrolls under (bars, composer, sheets). Panels inside a
-/// scrolling list pass `blur: false`: the backdrop behind them is a soft gradient anyway,
-/// and skipping the filter keeps long chats smooth.
+/// A panel: white on the grey ground, a hairline edge, and for floating chrome ([strong]) one
+/// soft shadow. Flat on purpose: no backdrop blur, which re-renders what is behind on every
+/// frame, so long chats scroll smoothly on low-end phones and use little GPU memory.
 class Glass extends StatelessWidget {
   const Glass({
     super.key,
     required this.child,
     this.radius = Radii.panel,
     this.padding = EdgeInsets.zero,
-    this.blur = true,
     this.strong = false,
-    this.dense = false,
   });
 
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry padding;
-  final bool blur;
-  final bool strong;
 
-  /// For panels that float over busy content (side panels, sheets): a night underlay keeps
-  /// bright colours behind from smearing through the blur.
-  final bool dense;
+  /// Floating chrome (top bar, composer, sheets): lifted with a soft shadow.
+  final bool strong;
 
   @override
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(radius);
-    Widget body = CustomPaint(
-      painter: GlassPainter(radius: radius, strong: strong),
-      child: Padding(padding: padding, child: child),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Palette.glassFill,
+        borderRadius: shape,
+        border: Border.all(color: Palette.glassEdge),
+        boxShadow: strong
+            ? const [BoxShadow(color: Palette.shadow, blurRadius: 16, offset: Offset(0, 4))]
+            : null,
+      ),
+      child: ClipRRect(
+        borderRadius: shape,
+        child: Padding(padding: padding, child: child),
+      ),
     );
-    if (dense) {
-      body = DecoratedBox(
-        decoration: BoxDecoration(color: Palette.nightRaised.withValues(alpha: 0.72)),
-        child: body,
-      );
-    }
-    if (blur) {
-      // Grouped: under a BackdropGroup (the chat screen) every pane reuses one snapshot of
-      // what is behind; elsewhere it is an ordinary backdrop filter.
-      body = BackdropFilter.grouped(
-        filter: ui.ImageFilter.compose(
-          outer: _saturate,
-          inner: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24, tileMode: TileMode.mirror),
-        ),
-        child: body,
-      );
-    }
-    return ClipRRect(borderRadius: shape, child: body);
   }
 }
 
+/// The same flat panel as a painter, for places that draw it under other content (the
+/// sliding thumb of a segmented control).
 class GlassPainter extends CustomPainter {
   const GlassPainter({required this.radius, this.strong = false});
 
@@ -81,60 +56,14 @@ class GlassPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
-
-    // Body tint, brighter toward the lit top-left corner.
+    final rrect = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius));
+    canvas.drawRRect(rrect, Paint()..color = Palette.glassFill);
     canvas.drawRRect(
-      rrect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: strong
-              ? const [Palette.glassFillStrong, Palette.glassFill]
-              : [Palette.glassFill, Palette.glassFill.withValues(alpha: 0.03)],
-        ).createShader(rect),
-    );
-
-    // Specular sheen across the upper half.
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.center,
-          colors: [Palette.glassSpecular.withValues(alpha: strong ? 0.16 : 0.10), Colors.transparent],
-        ).createShader(rect),
-    );
-
-    // Darker lip along the bottom: glass is thicker where light leaves it.
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment(0, 0.35),
-          colors: [Palette.glassShade, Colors.transparent],
-        ).createShader(rect),
-    );
-
-    // Rim: bright on the lit edge, fading round to a faint cream on the far edge.
-    canvas.drawRRect(
-      rrect.deflate(0.6),
+      rrect.deflate(0.5),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Palette.glassSpecular,
-            Palette.glassEdge.withValues(alpha: 0.06),
-            Palette.glassEdge,
-          ],
-          stops: const [0, 0.55, 1],
-        ).createShader(rect),
+        ..strokeWidth = 1
+        ..color = Palette.glassEdge,
     );
   }
 
@@ -190,9 +119,7 @@ class _PressableState extends State<Pressable> {
         enabled: _enabled,
         mouseCursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
         onShowFocusHighlight: (v) => setState(() => _focused = v),
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap?.call()),
-        },
+        actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap?.call())},
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
@@ -215,7 +142,7 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// The one primary button style: a solid signal-yellow pill.
+/// The one primary button style: a solid green pill.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -244,27 +171,16 @@ class PrimaryButton extends StatelessWidget {
         height: 52,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(Radii.pill),
-          boxShadow: [BoxShadow(color: bg.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))],
-        ),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(Radii.pill)),
         child: busy
-            ? SizedBox.square(
-                dimension: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: fg),
-              )
+            ? SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: fg))
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: 8)],
                   Text(
                     label,
-                    style: TextStyle(
-                      color: fg,
-                      fontSize: TypeScale.body,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(color: fg, fontSize: TypeScale.body, fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
@@ -273,7 +189,7 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
-/// The quieter button: glass with cream text, for actions that are not the screen's main one.
+/// The quieter button: a white panel with ink text, for actions that are not the screen's main one.
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton({super.key, required this.label, required this.onTap, this.icon});
 
@@ -290,8 +206,6 @@ class SecondaryButton extends StatelessWidget {
       child: SizedBox(
         height: 52,
         child: Glass(
-          blur: false,
-          strong: true,
           radius: Radii.pill,
           child: Center(
             child: Row(
@@ -300,7 +214,11 @@ class SecondaryButton extends StatelessWidget {
                 if (icon != null) ...[Icon(icon, size: 20, color: Palette.fg), const SizedBox(width: 8)],
                 Text(
                   label,
-                  style: const TextStyle(color: Palette.fg, fontSize: TypeScale.body, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    color: Palette.fg,
+                    fontSize: TypeScale.body,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -311,7 +229,7 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
-/// A round glass button for chrome actions (new chat, back, close).
+/// A round panel button for chrome actions (new chat, back, close).
 class GlassIconButton extends StatelessWidget {
   const GlassIconButton({
     super.key,

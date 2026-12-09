@@ -11,7 +11,7 @@ import '../widgets/turn_view.dart';
 import 'history_page.dart';
 import 'transitions.dart';
 
-/// Home: the open conversation, under a glass top bar and above a floating glass composer.
+/// Home: the open conversation, under a floating top bar and above a floating composer.
 class ChatPage extends StatefulWidget {
   const ChatPage({super.key, required this.session, required this.chat});
   final Session session;
@@ -23,15 +23,12 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   final _composer = GlobalKey<ComposerState>();
-  // Kept for the page's life: a new key on every chat update would repaint the whole page.
-  final _backdropKey = BackdropKey();
 
   ChatController get chat => widget.chat;
 
   Future<void> _openHistory() async {
-    final picked = await Navigator.of(context).push<String>(
-      slideFromLeft(HistoryPage(session: widget.session, chat: chat)),
-    );
+    final picked = await Navigator.of(context)
+        .push<String>(slideFromLeft(HistoryPage(session: widget.session, chat: chat)));
     if (picked != null && picked != chat.conversationId) await chat.open(picked);
   }
 
@@ -50,87 +47,83 @@ class _ChatPageState extends State<ChatPage> {
           listenable: chat,
           builder: (context, _) {
             const topBar = 64.0;
-            const composerSpace = 96.0;
-            // One snapshot of the backdrop, shared by the top bar and composer. Scoped to this
-            // page so sheets opened over it still blur the chrome beneath them.
-            return BackdropGroup(
-              backdropKey: _backdropKey,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: _Body(
-                      chat: chat,
-                      top: pad.top + topBar + 8,
-                      bottom: composerSpace + pad.bottom,
-                      onAsk: (q) => chat.send(q),
-                    ),
+            // The empty screen's composer is taller: it carries the "Cited answers" row.
+            final composerSpace = chat.isEmpty ? 140.0 : 96.0;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: _Body(
+                    chat: chat,
+                    top: pad.top + topBar + 8,
+                    bottom: composerSpace + pad.bottom,
+                    onAsk: (q) => chat.send(q),
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 0,
-                    height: pad.top + topBar * 0.6,
-                    child: const IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Palette.night, Palette.night, Palette.nightClear],
-                            stops: [0, 0.55, 1],
-                          ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: pad.top + topBar * 0.6,
+                  child: const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Palette.night, Palette.night, Palette.nightClear],
+                          stops: [0, 0.55, 1],
                         ),
                       ),
                     ),
                   ),
-                  // The same fade at the bottom, so text never shows below the composer. Both fades come
-                  // before the glass: the shared backdrop snapshot is taken at the first pane.
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: pad.bottom + 48,
-                    child: const IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [Palette.night, Palette.night, Palette.nightClear],
-                            stops: [0, 0.5, 1],
-                          ),
+                ),
+                // The same fade at the bottom, so text never shows below the composer.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: pad.bottom + 48,
+                  child: const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [Palette.night, Palette.night, Palette.nightClear],
+                          stops: [0, 0.5, 1],
                         ),
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    top: pad.top + 8,
-                    child: _TopBar(
-                      title: chat.isEmpty ? 'AskMedi' : chat.title,
-                      onHistory: _openHistory,
-                      onNew: chat.isEmpty ? null : _newChat,
-                    ),
+                ),
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  top: pad.top + 8,
+                  child: _TopBar(
+                    title: chat.isEmpty ? 'AskMedi' : chat.title,
+                    onHistory: _openHistory,
+                    onNew: chat.isEmpty ? null : _newChat,
                   ),
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: 12 + pad.bottom,
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 680),
-                        child: Composer(
-                          key: _composer,
-                          busy: chat.busy,
-                          onSend: chat.send,
-                          onStop: chat.stop,
-                        ),
+                ),
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: 12 + pad.bottom,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 680),
+                      child: Composer(
+                        key: _composer,
+                        big: chat.isEmpty,
+                        busy: chat.busy,
+                        onSend: chat.send,
+                        onStop: chat.stop,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             );
           },
         ),
@@ -159,10 +152,7 @@ class _TopBar extends StatelessWidget {
               radius: Radii.pill,
               label: 'Your chats',
               onTap: onHistory,
-              child: const SizedBox.square(
-                dimension: 44,
-                child: Icon(Icons.menu_rounded, color: Palette.fg),
-              ),
+              child: const SizedBox.square(dimension: 44, child: Icon(Icons.menu_rounded, color: Palette.fg)),
             ),
           ),
           const SizedBox(width: 4),
@@ -215,11 +205,7 @@ class _Body extends StatelessWidget {
     }
     final failedId = chat.conversationId;
     if (chat.loadError != null && failedId != null) {
-      return _Problem(
-        message: chat.loadError!,
-        onRetry: () => chat.open(failedId),
-        onNew: chat.newChat,
-      );
+      return _Problem(message: chat.loadError!, onRetry: () => chat.open(failedId), onNew: chat.newChat);
     }
     if (chat.turns.isEmpty) {
       return _Empty(top: top, bottom: bottom, onAsk: onAsk);
@@ -253,12 +239,14 @@ class _Body extends StatelessWidget {
 }
 
 const _starters = [
-  ('Condition', Icons.monitor_heart_outlined, 'What are the symptoms of dengue?'),
-  ('Medicine check', Icons.medication_outlined, 'What can I take for a headache?'),
-  ('Side effects', Icons.science_outlined, 'What are the common side effects of metformin?'),
-  ('Evidence', Icons.menu_book_outlined, 'Is there evidence that vitamin D supplements help?'),
+  ('Dengue symptoms', Icons.monitor_heart_outlined, 'What are the symptoms of dengue?'),
+  ('Headache medicine', Icons.medication_outlined, 'What can I take for a headache?'),
+  ('Metformin side effects', Icons.science_outlined, 'What are the common side effects of metformin?'),
+  ('Vitamin D evidence', Icons.menu_book_outlined, 'Is there evidence that vitamin D supplements help?'),
 ];
 
+/// The first screen, laid out like the web: the mark, one centred greeting, a line on what
+/// AskMedi does, and example questions as pills. The big composer waits at the bottom.
 class _Empty extends StatelessWidget {
   const _Empty({required this.top, required this.bottom, required this.onAsk});
   final double top;
@@ -268,54 +256,59 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, top + 24, 20, bottom + 12),
-      child: Center(
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, top, 20, bottom),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Mark(size: 52),
-              const SizedBox(height: 24),
-              Text('What would you like to know?', style: text.headlineMedium),
-              const SizedBox(height: 10),
-              Text(
-                'Ask about a condition, a symptom or a medicine. Every answer cites its sources.',
-                style: text.bodyLarge?.copyWith(color: Palette.muted),
-              ),
-              const SizedBox(height: 28),
-              for (final (kind, icon, q) in _starters) ...[
-                Pressable(
-                  radius: Radii.control + 4,
-                  label: q,
-                  onTap: () => onAsk(q),
-                  child: Glass(
-                    blur: false,
-                    radius: Radii.control + 4,
-                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                    child: Row(
-                      children: [
-                        Icon(icon, size: 22, color: Palette.signal),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(kind, style: text.labelSmall),
-                              const SizedBox(height: 2),
-                              Text(q, style: text.bodyLarge),
-                            ],
+          constraints: BoxConstraints(minHeight: (box.maxHeight - top - bottom).clamp(0, double.infinity)),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Mark(size: 48),
+                  const SizedBox(height: 20),
+                  Text(
+                    'How can I help with your health today?',
+                    textAlign: TextAlign.center,
+                    style: text.headlineMedium,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Ask about a condition, a symptom or a medicine. Every answer cites its sources.',
+                    textAlign: TextAlign.center,
+                    style: text.bodyLarge?.copyWith(color: Palette.muted),
+                  ),
+                  const SizedBox(height: 24),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (label, icon, q) in _starters)
+                        Pressable(
+                          radius: Radii.pill,
+                          label: q,
+                          onTap: () => onAsk(q),
+                          child: Glass(
+                            radius: Radii.pill,
+                            padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(icon, size: 18, color: Palette.signal),
+                                const SizedBox(width: 8),
+                                Text(label, style: text.labelMedium?.copyWith(color: Palette.fg)),
+                              ],
+                            ),
                           ),
                         ),
-                        const Icon(Icons.arrow_forward_rounded, size: 20, color: Palette.faint),
-                      ],
-                    ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 10),
-              ],
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -359,8 +352,6 @@ class _Problem extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Glass(
-          // Not grouped: it sits over the soft backdrop only, so blur would add nothing.
-          blur: false,
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,

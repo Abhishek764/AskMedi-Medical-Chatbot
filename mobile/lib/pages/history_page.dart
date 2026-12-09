@@ -124,7 +124,6 @@ class _HistoryPageState extends State<HistoryPage> {
             width: width,
             child: Glass(
               strong: true,
-              dense: true,
               radius: 28,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -168,9 +167,8 @@ class _HistoryPageState extends State<HistoryPage> {
                       icon: Icons.person_outline_rounded,
                       title: widget.session.user?.email ?? 'Account',
                       subtitle: 'Settings and privacy',
-                      onTap: () => Navigator.of(context).push(
-                        slideFromRight(SettingsPage(session: widget.session)),
-                      ),
+                      onTap: () =>
+                          Navigator.of(context).push(slideFromRight(SettingsPage(session: widget.session))),
                     ),
                   ),
                 ],
@@ -190,7 +188,11 @@ class _HistoryPageState extends State<HistoryPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Palette.muted)),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Palette.muted),
+              ),
               const SizedBox(height: 12),
               TextButton(onPressed: _load, child: const Text('Try again')),
             ],
@@ -250,7 +252,10 @@ class _HistoryPageState extends State<HistoryPage> {
                 children: [
                   Icon(Icons.delete_outline_rounded, color: Palette.danger),
                   SizedBox(width: 6),
-                  Text('Delete', style: TextStyle(color: Palette.danger, fontWeight: FontWeight.w600)),
+                  Text(
+                    'Delete',
+                    style: TextStyle(color: Palette.danger, fontWeight: FontWeight.w600),
+                  ),
                 ],
               ),
             ),
@@ -319,7 +324,10 @@ class _Row extends StatelessWidget {
                     ),
                   ),
                   if (subtitle != null)
-                    Text(subtitle!, style: const TextStyle(color: Palette.faint, fontSize: TypeScale.caption)),
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(color: Palette.faint, fontSize: TypeScale.caption),
+                    ),
                 ],
               ),
             ),

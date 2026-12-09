@@ -5,7 +5,7 @@ import 'tokens.dart';
 /// Material theme built only from tokens, so stock widgets (dialogs, snack bars, text fields)
 /// already look like AskMedi.
 ThemeData buildTheme() {
-  const scheme = ColorScheme.dark(
+  const scheme = ColorScheme.light(
     primary: Palette.signal,
     onPrimary: Palette.onSignal,
     secondary: Palette.signal,
@@ -23,18 +23,18 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: Palette.night,
     fontFamily: Faces.body,
     focusColor: Palette.focus,
-    splashFactory: InkSparkle.splashFactory,
+    splashFactory: InkRipple.splashFactory, // the sparkle splash runs a shader; the ripple is cheap
     textTheme: TextTheme(
       headlineMedium: body.copyWith(
         fontFamily: Faces.display,
         fontSize: TypeScale.display,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w500,
         height: 1.15,
       ),
       titleLarge: body.copyWith(
         fontFamily: Faces.display,
         fontSize: TypeScale.title,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         height: 1.25,
       ),
       titleMedium: body.copyWith(fontSize: TypeScale.lead, fontWeight: FontWeight.w600),

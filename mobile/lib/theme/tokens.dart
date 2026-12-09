@@ -1,48 +1,44 @@
 // Hallmark · checked: 2026-12-03 · shape: app screen · scope: app · genre: atmospheric (inferred)
-// theme: custom (by request: liquid glass) · palette: AskMedi's night inks, cobalt ground, neon-yellow signal
-// signature: the cited answer, every sentence carries a numbered source chip that opens a glass sheet
+// theme: light, matching the web · palette: grey ground, white panels, charcoal ink, deep green signal
+// signature: the cited answer, every sentence carries a numbered source chip that opens a sheet
 // floor: tokens only, no tracked caps, no emoji icons, no invented figures, reduced-motion respected
 //
 // Every colour, font and duration in the app comes from this file. Widgets never hard-code them.
 import 'dart:ui' show Color;
 
 abstract final class Palette {
-  // Ground: the web app's dark theme, a cobalt night.
-  static const night = Color(0xFF070D2E);
-  static const nightRaised = Color(0xFF0F1A4D);
-  static const nightClear = Color(0x00070D2E); // night at zero alpha, for fades
-  // Light pooled behind the glass so it has something to bend.
-  static const glowCobalt = Color(0xFF1B3BD6);
-  static const glowDeep = Color(0xFF0B1A6B);
-  static const glowSignal = Color(0xFFF3F032);
+  // Ground: the web's light grey. Names are kept from the old night theme so widgets need no
+  // changes: "night" is now the page ground and "nightRaised" a white raised surface.
+  static const night = Color(0xFFEDEDED);
+  static const nightRaised = Color(0xFFFFFFFF);
+  static const nightClear = Color(0x00EDEDED); // the ground at zero alpha, for fades
 
-  // Text, a warm cream that reads as paper under the yellow signal.
-  static const fg = Color(0xFFF5F3C4);
-  static const muted = Color(0xFFD9D58C);
-  static const faint = Color(0xFFABA86E);
+  // Text: charcoal ink, every step at least 4.5:1 on the ground.
+  static const fg = Color(0xFF1C1C1C);
+  static const muted = Color(0xFF444444);
+  static const faint = Color(0xFF5C5C5C);
 
-  // The one accent: primary action, current selection, citation chips.
-  static const signal = Color(0xFFF3F032);
-  static const signalPressed = Color(0xFFFDFB7A);
-  static const onSignal = Color(0xFF070D2E);
+  // The one accent, the web's deep green: primary action, current selection, citation chips.
+  static const signal = Color(0xFF1D6B50);
+  static const signalPressed = Color(0xFF16563F);
+  static const onSignal = Color(0xFFFFFFFF);
 
-  static const danger = Color(0xFFFF6B81);
-  static const onDanger = Color(0xFF1A0508);
+  static const danger = Color(0xFFB3261E);
+  static const onDanger = Color(0xFFFFFFFF);
 
-  // Glass recipe. Fills are cream at low alpha so panels tint toward the text colour, not grey.
-  static const glassFill = Color(0x14F5F3C4); // 8%
-  static const glassFillStrong = Color(0x24F5F3C4); // 14%
-  static const glassEdge = Color(0x2EF5F3C4); // 18%
-  static const glassSpecular = Color(0x59FFFFFF); // 35%
-  static const glassShade = Color(0x40030514); // the darker lower lip of a glass drop
-  static const line = Color(0x24F5F3C4);
-  static const scrim = Color(0x99030514);
-  static const focus = Color(0x66F3F032);
+  // Panels are flat: white on the grey ground with a hairline edge. No blur, no gradients.
+  static const glassFill = Color(0xFFFFFFFF);
+  static const glassFillStrong = Color(0x0F1C1C1C); // ink at 6%: tints, skeletons, idle buttons
+  static const glassEdge = Color(0x241C1C1C); // ink at 14%
+  static const shadow = Color(0x141C1C1C); // ink at 8%, one soft drop under floating chrome
+  static const line = Color(0x1F1C1C1C);
+  static const scrim = Color(0x661C1C1C);
+  static const focus = Color(0x401D6B50);
 }
 
 abstract final class Faces {
-  static const display = 'PlusJakartaSans';
-  static const body = 'Figtree';
+  static const display = 'FunnelDisplay';
+  static const body = 'FunnelSans';
 }
 
 /// Fixed app type scale, ratio about 1.15. Body never drops below 16.
@@ -65,5 +61,4 @@ abstract final class Radii {
 abstract final class Motion {
   static const micro = Duration(milliseconds: 120);
   static const short = Duration(milliseconds: 220);
-  static const drift = Duration(seconds: 36);
 }

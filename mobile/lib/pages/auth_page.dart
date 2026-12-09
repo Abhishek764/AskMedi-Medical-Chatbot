@@ -100,7 +100,7 @@ class _AuthPageState extends State<AuthPage> {
                           'AskMedi',
                           style: TextStyle(
                             fontFamily: Faces.display,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             fontSize: TypeScale.title,
                             color: Palette.signal,
                           ),
@@ -108,10 +108,7 @@ class _AuthPageState extends State<AuthPage> {
                       ],
                     ),
                     const SizedBox(height: 40),
-                    Text(
-                      _register ? 'Create your account' : 'Welcome back',
-                      style: text.headlineMedium,
-                    ),
+                    Text(_register ? 'Create your account' : 'Welcome back', style: text.headlineMedium),
                     const SizedBox(height: 8),
                     Text(
                       _register
@@ -144,7 +141,8 @@ class _AuthPageState extends State<AuthPage> {
                                 autofillHints: const [AutofillHints.email],
                                 textInputAction: TextInputAction.next,
                                 decoration: const InputDecoration(labelText: 'Email'),
-                                validator: (v) => (v ?? '').contains('@') ? null : 'Enter your email address.',
+                                validator: (v) =>
+                                    (v ?? '').contains('@') ? null : 'Enter your email address.',
                               ),
                               const SizedBox(height: 14),
                               TextFormField(
@@ -183,15 +181,11 @@ class _AuthPageState extends State<AuthPage> {
                                 ),
                                 ConsentBox(
                                   value: _accept,
-                                  label:
-                                      'I understand AskMedi gives general information only, not medical advice, diagnosis or prescriptions.',
+                                  label: 'I understand AskMedi gives general information only, not medical advice, diagnosis or prescriptions.',
                                   onChanged: (v) => setState(() => _accept = v),
                                 ),
                               ],
-                              if (_error != null) ...[
-                                const SizedBox(height: 14),
-                                ErrorNote(_error!),
-                              ],
+                              if (_error != null) ...[const SizedBox(height: 14), ErrorNote(_error!)],
                               const SizedBox(height: 20),
                               PrimaryButton(
                                 label: _register ? 'Create account' : 'Sign in',
@@ -228,12 +222,7 @@ class _AuthPageState extends State<AuthPage> {
 
 /// Two options on a glass track; a lighter glass thumb slides to the chosen one.
 class LiquidSegments extends StatelessWidget {
-  const LiquidSegments({
-    super.key,
-    required this.labels,
-    required this.index,
-    required this.onChanged,
-  });
+  const LiquidSegments({super.key, required this.labels, required this.index, required this.onChanged});
 
   final List<String> labels;
   final int index;
@@ -245,9 +234,8 @@ class LiquidSegments extends StatelessWidget {
       height: 48,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Palette.glassFill,
+        color: Palette.glassFillStrong,
         borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: Palette.line),
       ),
       child: Stack(
         children: [
@@ -347,7 +335,10 @@ class ErrorNote extends StatelessWidget {
             const Icon(Icons.error_outline, size: 20, color: Palette.danger),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(message, style: const TextStyle(color: Palette.fg, fontSize: TypeScale.small)),
+              child: Text(
+                message,
+                style: const TextStyle(color: Palette.fg, fontSize: TypeScale.small),
+              ),
             ),
           ],
         ),

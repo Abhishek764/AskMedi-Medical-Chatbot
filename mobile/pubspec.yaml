@@ -26,19 +26,23 @@ flutter:
 
   # Bundled, so the app never fetches fonts at runtime. Licences: assets/fonts/OFL-*.txt
   fonts:
-    - family: Figtree
+    - family: FunnelSans
       fonts:
-        - asset: assets/fonts/Figtree-400.ttf
+        - asset: assets/fonts/FunnelSans-400.ttf
           weight: 400
-        - asset: assets/fonts/Figtree-500.ttf
+        - asset: assets/fonts/FunnelSans-500.ttf
           weight: 500
-        - asset: assets/fonts/Figtree-600.ttf
+        - asset: assets/fonts/FunnelSans-600.ttf
           weight: 600
-        - asset: assets/fonts/Figtree-700.ttf
+        - asset: assets/fonts/FunnelSans-700.ttf
           weight: 700
-    - family: PlusJakartaSans
+    - family: FunnelDisplay
       fonts:
-        - asset: assets/fonts/PlusJakartaSans-700.ttf
+        - asset: assets/fonts/FunnelDisplay-400.ttf
+          weight: 400
+        - asset: assets/fonts/FunnelDisplay-500.ttf
+          weight: 500
+        - asset: assets/fonts/FunnelDisplay-600.ttf
+          weight: 600
+        - asset: assets/fonts/FunnelDisplay-700.ttf
           weight: 700
-        - asset: assets/fonts/PlusJakartaSans-800.ttf
-          weight: 800
