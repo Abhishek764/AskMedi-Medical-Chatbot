@@ -17,7 +17,7 @@
 <meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500..800&family=Figtree:wght@400..600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400..700&family=Funnel+Sans:wght@400..600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/system.css">
 <link rel="stylesheet" href="/assets/ui/cards.css">
 <link rel="stylesheet" href="/assets/motion/motion.css">
@@ -26,17 +26,18 @@
 <link rel="stylesheet" href="/assets/icons/icon.css">
 <style>
 :root {
-  /* clinical green on a neutral grey: green already marks a cited sentence in the product */
+  /* the client's own colours (start.mjs brand): clinical green on a neutral grey, green already marks a cited sentence in the product */
   --p-bg: #e4e4e4; --p-surface: #ededed; --p-ink: #1c1c1c; --p-muted: #444444;
-  --p-accent: #1d6b50; --p-accent-ink: #ffffff; --p-action: #1d6b50; --p-action-ink: #ffffff;
-  --p-inv-bg: #161616; --p-inv-surface: #222222; --p-inv-ink: #ededed; --p-inv-muted: #a8a8a8;
-  --p-inv-accent: #a6dfc2; --p-inv-accent-ink: #161616; --p-inv-action: #a6dfc2; --p-inv-action-ink: #161616;
-  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-text: "Figtree", system-ui, sans-serif;
+  --p-accent: #1d6b50; --p-accent-ink: #e4e4e4; --p-action: #1d6b50; --p-action-ink: #e4e4e4;
+  --p-inv-bg: #1c1c1c; --p-inv-surface: #282828; --p-inv-ink: #e4e4e4; --p-inv-muted: #919191;
+  --p-inv-accent: #e4e4e4; --p-inv-accent-ink: #1c1c1c; --p-inv-action: #e4e4e4; --p-inv-action-ink: #1c1c1c;
+  --font-display: "Funnel Display", system-ui, sans-serif;
+  --font-text: "Funnel Sans", system-ui, sans-serif;
   --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 700;
+  --display-weight: 400;
   --display-tracking: -0.03em;
   --display-tracking-xl: -0.04em;
+  --ly-scale: 0.98;
 }
 </style>
 <link rel="stylesheet" href="/assets/ui/base.css">
@@ -87,33 +88,17 @@
   .am-line i.warn { background: #fbe6e3; color: #a3271b; }
   @media (max-width: 639px) { .am-win__body { grid-template-columns: 1fr; } .am-side { display: none; } }
 
-  /* app-frame (sections-library.md, the whole recipe) */
-  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
-  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
-  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
-  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-  @media (max-width: 1023px) {
-    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    .app > .app__pane--list { max-height: 252px; }
-    .app > .app__pane--list::after { display: none; }
-    .app .ui-win__side { display: none; }
-    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
-    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
-  }
-  @media (max-width: 639px) {
-    .app.ui { grid-template-rows: minmax(0, 1fr); }
-    .app > .app__pane--list { display: none; }
-    .app > .app__pane + .app__pane { border-top: 0; }
-  }
+  /* the film of the real app: its own 6:5 picture, on the band's lit ground */
+  /* phone: the row fills the screen (one section a screen), the words at its top and the film at its foot */
+  @media (max-width: 639px) { #answers .film-row { min-height: calc(100svh - 2.5 * var(--section-band)); align-content: space-between; } }
+  .film { --ratio: 83.333%; box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 30px 60px -30px rgb(0 0 0 / .35); }
+  /* a citation number as the app draws it: a small mono chip */
+  .am-cite { display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 .3em; border-radius: 6px; background: color-mix(in oklab, var(--p-accent) 12%, white); color: var(--p-accent); font: 500 .78em/1 var(--font-mono); vertical-align: .08em; }
 
   /* the hero frame: one flat charcoal ground, the product window on it; green stays the accent only */
   .hero__art { background: #1c1c1c; }
   /* its pause control sits on the charcoal: the ring takes the inverse action colour (mint) */
   .hero__art > .ui-pause:focus-visible { outline-color: var(--p-inv-action); }
-  /* the stream shader paints in violet and orange: drop its colour so the band reads as neutral light on charcoal */
-  #results .tu-layer { filter: grayscale(1) brightness(.85); }
   /* the close word: the kit's .86 line-height clips the cap tops inside the footer's overflow */
   #contact .close__word { line-height: 1; }
   #faq .panel { --p-h: 312px; margin-top: var(--s-6); }
@@ -124,7 +109,7 @@
     #faq .faq > .faq__item:first-child { padding-top: 0; }
   }
   /* phone: the hero window keeps one line a row (the source line is the detail a phone can drop) */
-  @media (max-width: 639px) { .am-row small { display: none; } }
+  @media (max-width: 639px) { .am-row small, .am-q, .am-tabs, .am-rows > .am-row:nth-child(n+4) { display: none; } }
   @media (max-width: 639px) { #faq .panel { --p-h: 220px; } }
   .am-logo { width: 24px; height: 24px; flex: none; color: var(--p-accent); }
   /* one --p-h per card group */
@@ -140,9 +125,9 @@
 <!-- type: software (an AI app that answers health questions from medical sources)
      deal: hero collage, nav nav-mega, close close-word, footer footer-columns, rhythm dark-band, buttons solid,
            mark arc (replaced by AskMedi's own logo), palette: the client's own colours via start.mjs brand
-           (#e4e4e4 ground, #1c1c1c ink, clinical green #1d6b50 accent and action: green already marks a cited sentence in the product; inverse band flat charcoal #161616 with mint #a6dfc2 (client asked for no green gradient)), type Plus Jakarta Sans 700 + Figtree (the phone app's faces) + DM Mono,
-           grounds: none (bg-mist and bg-band were dealt but turn a section into a centred grid, which breaks the app frame's .fill); lit ground sand
-     effect: ThreeUI StreamConvergenceBackground, faint and colourless, on the #results band (the one effect); hero frame flat charcoal; card ground painterly-landscape (the safety cards)
+           (#e4e4e4 ground, #1c1c1c ink, clinical green #1d6b50 accent and action: green already marks a cited sentence in the product; inverse band flat charcoal #161616 with mint #a6dfc2 (client asked for no green gradient)), type funnel (dealt): Funnel Display 400 + Funnel Sans + DM Mono,
+           lit ground sand
+     effect: print-globe (assets/objects), a studio render on a grain-gradient panel in the emergency card, the card about countries (the one effect, grain inside it); hero frame flat charcoal; grounds dealt with --effect: #answers bg-band (fine grain), #faq bg-halo; card ground painterly-landscape (the safety cards)
      moments: letters-assemble (#statement, the claim the whole product rests on),
               line-carries-colour (#results, the move onto the dark band where the measured results sit)
      voice: technical-dry. Exact figures from the repo's README, plain verbs, one admission (the free host's wake-up). -->
@@ -245,77 +230,20 @@
     </div></div>
   </section>
 
-  <section class="section" id="answers" aria-labelledby="answers-h">
+  <section class="section bg-band" id="answers" aria-labelledby="answers-h">
     <div class="wrap">
-      <div class="grid">
-        <h2 class="span-5" id="answers-h">Every answer, with the passage behind it</h2>
-        <div class="span-6 start-7 stack-4">
-          <p class="t-lead muted">Ask in your own words. AskMedi searches its library, writes the answer and numbers each sentence. Tap a number to read the passage it came from.</p>
+      <div class="grid film-row">
+        <div class="span-5 stack-4">
+          <h2 id="answers-h">Every answer, with the passage behind it</h2>
+          <p class="t-lead muted">Ask in your own words. AskMedi searches its library, shows each step while it works, then writes the answer and numbers each sentence. Tap a number to read the passage it came from.</p>
           <p><a class="link" href="#library">See where the answers come from</a></p>
         </div>
-      </div>
-      <div class="ui app fill" role="img" aria-label="AskMedi with recent questions listed on the left and an answer about dengue open on the right, each sentence numbered with its source" data-ui-pause-host>
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-open="Asked" data-work="Checking" data-done="Cited" data-ui-still>
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb"><svg class="ui-brand" aria-hidden="true" viewBox="0 0 256 256"><path fill="currentColor" fill-rule="evenodd" d="M28 228V92a64 64 0 0 1 64-64h72a64 64 0 0 1 64 64v72a64 64 0 0 1-64 64ZM106 68v38H68v44h38v38h44v-38h38v-44h-38V68Z"/></svg>AskMedi <i>/</i> <b>Recent</b></span>
-              <span class="ui-spacer"></span>
-              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search</span><span class="ui-kbd">/</span></span>
-            </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Recent<em>10</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Medicines<em>2</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Cited</span>
-                <span class="ui-win__label">Sources</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>MedlinePlus</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>FDA labels</span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Topic</span><span>Question</span><span>Status</span><span>Age</span></div>
-                <ul class="ui-win__rows">
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">DE</span><span class="ui-win__who">Dengue</span><span class="ui-win__sub">Symptoms and warning signs</span><span class="ui-win__st" data-st>Asked</span><span class="ui-win__age">2m</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">MF</span><span class="ui-win__who">Metformin</span><span class="ui-win__sub">Common side effects</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">6m</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">TB</span><span class="ui-win__who">Tuberculosis</span><span class="ui-win__sub">How it spreads</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">11m</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">CP</span><span class="ui-win__who">Chest pain</span><span class="ui-win__sub">Pain spreading to the arm</span><span class="ui-win__st is-you" data-st>Call 112</span><span class="ui-win__age">18m</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">VD</span><span class="ui-win__who">Vitamin D</span><span class="ui-win__sub">Evidence for supplements</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">24m</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">MG</span><span class="ui-win__who">Migraine</span><span class="ui-win__sub">Over-the-counter options</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">31m</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">AN</span><span class="ui-win__who">Anaemia</span><span class="ui-win__sub">Foods rich in iron</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">1h</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">TY</span><span class="ui-win__who">Typhoid</span><span class="ui-win__sub">Vaccine before travel</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">2h</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">AS</span><span class="ui-win__who">Asthma</span><span class="ui-win__sub">Using an inhaler</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">3h</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">BP</span><span class="ui-win__who">Blood pressure</span><span class="ui-win__sub">Salt and hypertension</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">5h</span></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="app__pane app__pane--open" data-ui-loop>
-          <div class="ui ui-panel ui-chat" data-ui="chat">
-            <div class="ui-head">
-              <span class="ui-agent" aria-hidden="true"></span>
-              <div class="ui-title">Dengue</div>
-              <span class="ui-chat__online">2 sources</span>
-              <span class="ui-spacer"></span>
-            </div>
-            <div class="ui-chat__body">
-              <div class="ui-chat__day">Today, 9:41</div>
-              <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">What are the symptoms of dengue?</span></div>
-              <div class="ui-msg ui-msg--bot" data-chat-a>
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col">
-                  <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="ui-chat__answer">Dengue usually starts with a sudden high fever, a severe headache and pain behind the eyes <b>[1]</b>. Muscle and joint pain, nausea and a rash are also common <b>[2]</b>.</span>
-                  <span class="ui-chat__srcs">
-                    <span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>[1] Dengue, MedlinePlus</span>
-                    <span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>[2] Dengue: clinical review, PMC</span>
-                  </span>
-                </span>
-              </div>
-              <div class="ui-msg ui-msg--me"><span class="ui-msg__text">When should I see a doctor?</span></div>
-            </div>
-            <div class="ui-chat__input"><span class="ui-chat__ph">Ask a health question</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
-          </div>
+        <!-- the real app, recorded answering one question (public/media/askmedi-answer.mp4, 7.7 s, the wait shown at speed, its last frame as the poster) -->
+        <div class="frame frame--photo film span-6 start-7">
+          <video class="frame__img" data-film muted loop playsinline preload="none" poster="/media/askmedi-answer.jpg"
+                 aria-label="AskMedi answering how tuberculosis spreads: it shows its safety, search and checking steps, then an answer cited to three sources">
+            <source src="/media/askmedi-answer.mp4" type="video/mp4">
+          </video>
         </div>
       </div>
     </div>
@@ -344,8 +272,8 @@
                       <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
                       <span class="ui-msg__col">
                         <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                        <span class="ui-chat__answer">TB spreads through the air when a person with active disease <b>coughs or sneezes</b> [1]. It is not spread by sharing dishes [2].</span>
-                        <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>[1] Tuberculosis, MedlinePlus</span></span>
+                        <span class="ui-chat__answer">TB spreads through the air when a person with active disease <b>coughs or sneezes</b> <span class="am-cite">1</span>. It is not spread by sharing dishes <span class="am-cite">2</span>.</span>
+                        <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg><span class="am-cite">1</span> Tuberculosis, MedlinePlus</span></span>
                       </span>
                     </div>
                   </div>
@@ -356,19 +284,9 @@
           </article>
           <article class="card card--row card--open span-6 m-nolift" id="emergency">
             <h3>Emergency numbers before any answer</h3>
-            <p>Emergency and crisis messages are caught by fixed rules in about 0.1 s and get helplines, not a chat reply.</p>
-            <div class="panel" data-fx="painterly-landscape" data-fx-seed="33"
-                 data-fx-palette='{"bg":"#d9ccb7","surface":"#e9e0d2","ink":"#2a2622","accent":"#a8794a"}'
-                 data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"speed":0,"drift":0}'>
-              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
-                <div class="ui ui-notify" data-ui="notify">
-                  <ul class="ui-notify__list" data-notify-list>
-                    <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Emergency card shown<time>now</time></span><span class="ui-note__body">Chest pain with a numb arm</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Call 112</span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 2.5v6M8 11v1.5"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Crisis line attached<time>2m</time></span><span class="ui-note__body">Tele-MANAS 14416, free, 24x7</span></span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Caught in 0.1 s<time>2m</time></span><span class="ui-note__body">Before any model was called</span></span></li>
-                  </ul>
-                </div>
-              </div></div>
+            <p>Emergency and crisis messages are caught by fixed rules in about 0.1 s and get the number for your country: 112 in India, 911 in the US, 999 in the UK.</p>
+            <div class="panel" data-fx="grain-gradient" data-fx-params='{"speed":0,"grainMotion":0}'>
+              <div data-print="print-globe" data-print-place="card" data-print-params='{"effect":"render","turn":1}'></div>
             </div>
           </article>
         </div>
@@ -435,7 +353,7 @@
     </div>
   </section>
 
-  <section class="section ground-inverse" id="results" data-threeui="stream-convergence" data-threeui-props='{"speed":0.4,"fidelity":0.35,"opacity":0.55,"brightness":0.8,"hue":0,"saturation":0.9}' style="--tu-opacity:.7" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="results-h">
+  <section class="section ground-inverse" id="results" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="results-h">
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-6">
@@ -480,7 +398,7 @@
     </div>
   </section>
 
-  <section class="section" id="faq" aria-labelledby="faq-h">
+  <section class="section bg-halo" id="faq" aria-labelledby="faq-h">
     <div class="wrap">
       <div class="grid grid--top">
         <div class="span-5 stack-4">
@@ -546,6 +464,12 @@
 <script type="module" src="/assets/motion/motion.js"></script>
 <script type="module" src="/assets/layout/layout.js"></script>
 <script type="module" src="/assets/diagrams/mount.js"></script>
-<script type="module" src="/src/landing/islands.tsx"></script>
+<script>
+  /* the globe turns only where the machine has room: on two cores or fewer, or with Save-Data, it rests as one sharp render (a click still spins it) */
+  if ((navigator.hardwareConcurrency || 4) <= 2 || (navigator.connection && navigator.connection.saveData))
+    document.querySelectorAll('[data-print]').forEach(function (el) { el.setAttribute('data-print-params', JSON.stringify(Object.assign(JSON.parse(el.getAttribute('data-print-params') || '{}'), { turn: 0 }))) })
+</script>
+<script type="module" src="/assets/objects/_print-core/auto.js"></script>
+<script type="module" src="/src/landing/landing.ts"></script>
 </body>
 </html>

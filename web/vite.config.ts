@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config'
 
 /**
  * Two front doors. "/" is the landing page (index.html: static markup, its design kit in public/assets,
- * plus small React islands for the ThreeUI shader grounds). Every other page is the React app in
+ * plus one small script: the API warm-up and the film). Every other page is the React app in
  * app.html, so the dev server sends app routes (/login, /chat/123, ...) there, the way vercel.json
  * does in production.
  */

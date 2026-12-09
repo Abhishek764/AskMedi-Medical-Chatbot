@@ -3,17 +3,18 @@
 /*
  * AskMedi design tokens. Colours: a neutral grey ground (#E4E4E4), white raised cards, near-black
  * type and one clinical green (#1D6B50) for the accent, actions and focus; green already marks a
- * cited sentence. Shape and type follow the mobile app (mobile/lib/theme/tokens.dart): Plus Jakarta
- * Sans for display, Figtree for text, radii 10 / 16 / 24.
+ * cited sentence. Shape follows the mobile app (mobile/lib/theme/tokens.dart): radii 10 / 16 / 24.
+ * Type matches the landing: Funnel Display for headings, Funnel Sans for text, DM Mono for figures.
  * Token names are semantic: "ink" is the page ground, "fg" is body text, "accent" the green.
  */
 @theme {
-  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Funnel Display', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Funnel Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'DM Mono', ui-monospace, 'Cascadia Code', monospace;
 
   --color-ink: #e4e4e4;
   --color-ink-2: #ededed;
+  --color-canvas: #ffffff;
   --color-fg: #1c1c1c;
   --color-muted: #444444;
   --color-faint: #5c5c5c;
@@ -69,6 +70,7 @@
   color-scheme: dark;
   --color-ink: #161616;
   --color-ink-2: #1f1f1f;
+  --color-canvas: #1c1c1c;
   --color-fg: #ededed;
   --color-muted: #bdbdbd;
   --color-faint: #9a9a9a;
@@ -131,7 +133,7 @@ body {
 
 @layer components {
   /* Card: a white raised surface with a hairline and a soft shadow, like the landing's windows.
-     In the dark theme it is one step up from the forest ground. */
+     In the dark theme it is one step up from the charcoal ground. */
   .panel {
     position: relative;
     --color-ink-2: #f4f4f3;
@@ -141,7 +143,7 @@ body {
     box-shadow: var(--shadow-card);
   }
   :root[data-theme='dark'] .panel {
-    --color-ink-2: #222b26;
+    --color-ink-2: #262626;
     background: #1f1f1f;
   }
   /* The one card on a screen that matters most (auth form, composer). */
@@ -431,4 +433,20 @@ select.input option {
 @media (prefers-reduced-motion: reduce) {
   .wait-orb::after, .wait-source, .wait-step--now .wait-step__dot::after { animation: none; }
   .breathe { transition: none; transform: none; }
+}
+
+/* New-chat prompt pills: rise in once after the composer, a CSS entrance so it always finishes. */
+@keyframes es-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.es-chip {
+  animation: es-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .es-chip {
+    animation: none;
+  }
 }

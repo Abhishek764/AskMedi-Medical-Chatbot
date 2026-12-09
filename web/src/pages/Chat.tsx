@@ -1,11 +1,13 @@
 import {
   ArrowUp,
+  BadgeCheck,
+  ChevronRight,
   FileSearch,
   FlaskConical,
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageSquarePlus,
+  PlusCircle,
   Pill,
   Settings as SettingsIcon,
   Square,
@@ -13,7 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { ApiError, type Conversation } from '../api/types'
@@ -24,12 +26,12 @@ import { gsap, MOTION_OK, useGSAP } from '../lib/motion'
 import { Turn, TurnSkeleton, type TurnModel } from '../components/Turn'
 import { applyEvent, pendingAssistant, turnsFromMessages, userTurn } from '../components/turns'
 
-// Grouped by kind so people scan four labelled choices, not four sentences.
+// Short pills under the composer: a label people scan, the full question it asks.
 const EXAMPLES = [
-  { icon: Stethoscope, kind: 'Condition', q: 'What are the symptoms of dengue?' },
-  { icon: Pill, kind: 'Medicine', q: 'What are the common side effects of metformin?' },
-  { icon: FileSearch, kind: 'How it spreads', q: 'How is tuberculosis spread?' },
-  { icon: FlaskConical, kind: 'Evidence', q: 'Is there evidence that vitamin D supplements help?' },
+  { icon: Stethoscope, label: 'Dengue symptoms', q: 'What are the symptoms of dengue?' },
+  { icon: Pill, label: 'Metformin side effects', q: 'What are the common side effects of metformin?' },
+  { icon: FileSearch, label: 'How TB spreads', q: 'How is tuberculosis spread?' },
+  { icon: FlaskConical, label: 'Vitamin D evidence', q: 'Is there evidence that vitamin D supplements help?' },
 ]
 
 const MAX = 1000
@@ -146,6 +148,60 @@ export default function Chat() {
 
   const close = () => setMenuOpen(false)
   const initial = (user?.email ?? '?').charAt(0).toUpperCase()
+  const empty = !loadingConv && turns.length === 0
+
+  const errorNote = error ? (
+    <p role="alert" className="mb-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+      {error}
+    </p>
+  ) : null
+
+  // One composer: large and centred on a new chat, a slim bar under the conversation.
+  const composer = (big: boolean) => (
+    <div
+      className={`rounded-2xl border border-line bg-canvas text-left transition-[box-shadow,border-color] focus-within:border-accent/50 focus-within:ring-4 focus-within:ring-accent/10 ${
+        big ? 'shadow-[var(--shadow-lift)]' : 'shadow-[var(--shadow-card)]'
+      }`}
+    >
+      <textarea
+        ref={box}
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={onKey}
+        rows={big ? 3 : 1}
+        maxLength={MAX}
+        placeholder="Ask a health or medicine question…"
+        aria-label="Your question"
+        className={`block max-h-[200px] w-full resize-none bg-transparent px-4 pt-3.5 text-base text-fg outline-none placeholder:text-faint ${
+          big ? 'min-h-24' : 'min-h-11'
+        }`}
+      />
+      <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
+          <BadgeCheck className="size-3.5" aria-hidden />
+          Cited answers
+        </span>
+        {busy ? (
+          <button
+            type="button"
+            onClick={() => abort.current?.abort()}
+            aria-label="Stop answering"
+            className="btn btn-ghost size-10 shrink-0 rounded-full p-0"
+          >
+            <Square className="size-4 fill-current" />
+          </button>
+        ) : (
+          <button
+            disabled={!input.trim()}
+            aria-label="Send"
+            className="btn btn-primary size-10 shrink-0 rounded-full p-0 disabled:bg-fg/10 disabled:text-faint disabled:opacity-100"
+          >
+            <ArrowUp className="size-5" strokeWidth={2.5} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
 
   return (
     <div className="flex h-dvh text-fg">
@@ -160,7 +216,7 @@ export default function Chat() {
       ) : null}
 
       <aside
-        className={`${menuOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-30 flex w-72 flex-col border-r border-line bg-ink-2 transition-transform duration-200 ease-out md:static md:translate-x-0`}
+        className={`${menuOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-ink transition-transform duration-200 ease-out md:static md:translate-x-0`}
       >
         <div className="flex items-center justify-between p-4">
           <Logo to="/chat" />
@@ -171,12 +227,16 @@ export default function Chat() {
             </button>
           </div>
         </div>
-        <Link to="/chat" onClick={close} className="btn btn-primary mx-4 justify-start">
-          <MessageSquarePlus className="size-4" aria-hidden />
+        <Link
+          to="/chat"
+          onClick={close}
+          className="mx-2 flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-accent transition hover:bg-accent/8"
+        >
+          <PlusCircle className="size-4" aria-hidden />
           New chat
         </Link>
 
-        <p className="label mt-6 px-5 text-faint">Recent</p>
+        <p className="mt-6 px-5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-faint">Recent</p>
         <nav className="mt-2 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2" aria-label="Conversations">
           {conversations === null ? (
             Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="mx-2 my-2 h-5" />)
@@ -188,16 +248,15 @@ export default function Chat() {
               return (
                 <div
                   key={c.id}
-                  className={`group relative flex items-center rounded-xl transition-colors ${
-                    current ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-fg/5 hover:text-fg'
+                  className={`group relative flex items-center rounded-lg transition-colors ${
+                    current ? 'bg-fg/[0.06] text-fg' : 'text-muted hover:bg-fg/[0.04] hover:text-fg'
                   }`}
                 >
-                  {current ? <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" /> : null}
                   <Link
                     to={`/chat/${c.id}`}
                     onClick={close}
                     aria-current={current ? 'page' : undefined}
-                    className="flex-1 truncate px-3 py-2.5 text-sm"
+                    className="flex-1 truncate px-3 py-2 text-sm"
                     title={c.title}
                   >
                     {c.title}
@@ -215,8 +274,8 @@ export default function Chat() {
           )}
         </nav>
 
-        <div className="border-t border-line p-3">
-          <div className="flex items-center gap-3 px-2 py-2">
+        <div className="p-3">
+          <div className="flex items-center gap-3 rounded-lg px-2 py-2">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent/12 font-display font-medium text-accent">
               {initial}
             </span>
@@ -224,8 +283,9 @@ export default function Chat() {
               <p className="truncate text-sm text-fg" title={user?.email}>
                 {user?.email}
               </p>
-              <p className="text-xs capitalize text-faint">{user?.role ?? 'member'}</p>
+              <p className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-faint">{user?.role ?? 'member'}</p>
             </div>
+            <ChevronRight className="ml-auto size-4 shrink-0 text-faint" aria-hidden />
           </div>
           <div className="mt-1 grid gap-0.5 text-sm">
             <SideLink to="/settings" icon={SettingsIcon} label="Settings" onClick={close} />
@@ -244,8 +304,8 @@ export default function Chat() {
         </div>
       </aside>
 
-      <main className="relative flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-2 border-b border-line bg-ink-2 px-3 py-2.5 md:hidden">
+      <main className="relative flex min-w-0 flex-1 flex-col bg-canvas md:my-2 md:mr-2 md:rounded-2xl md:border md:border-line md:shadow-[var(--shadow-card)]">
+        <header className="flex items-center gap-2 border-b border-line px-3 py-2.5 md:hidden">
           <button className="btn min-h-10 px-2" onClick={() => setMenuOpen(true)} aria-label="Open menu">
             <Menu className="size-5" />
           </button>
@@ -253,73 +313,52 @@ export default function Chat() {
           <ThemeToggle className="ml-auto" />
         </header>
 
-        <div className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-3xl space-y-5 px-4 pb-40 pt-8">
-            {loadingConv ? (
-              <TurnSkeleton />
-            ) : turns.length === 0 ? (
-              <EmptyState onAsk={(q) => void ask(q)} />
-            ) : (
-              turns.map((t, i) => (
-                <Turn
-                  key={t.key}
-                  turn={t}
-                  active={!busy && i === turns.length - 1}
-                  onAnswer={(step, choices, labels) => ask(labels.join(', '), { step, choices })}
-                />
-              ))
-            )}
-            <div ref={bottom} />
-          </div>
-        </div>
-
-        <form
-          onSubmit={submit}
-          className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/90 to-transparent px-3 pb-3 pt-10 sm:px-4"
-        >
-          <div className="pointer-events-auto mx-auto max-w-3xl">
-            {error ? (
-              <p role="alert" className="mb-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
-                {error}
-              </p>
-            ) : null}
-            <div className="panel panel-lead flex items-end gap-2 rounded-2xl p-2 transition-shadow focus-within:ring-2 focus-within:ring-accent/60">
-              <textarea
-                ref={box}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={onKey}
-                rows={1}
-                maxLength={MAX}
-                placeholder="Ask a health or medicine question…"
-                aria-label="Your question"
-                className="max-h-[200px] min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-base text-fg outline-none placeholder:text-faint"
-              />
-              {busy ? (
-                <button
-                  type="button"
-                  onClick={() => abort.current?.abort()}
-                  aria-label="Stop answering"
-                  className="btn btn-ghost size-11 shrink-0 p-0"
-                >
-                  <Square className="size-4 fill-current" />
-                </button>
-              ) : (
-                <button disabled={!input.trim()} aria-label="Send" className="btn btn-primary size-11 shrink-0 rounded-xl p-0 disabled:bg-fg/10 disabled:text-faint disabled:opacity-100">
-                  <ArrowUp className="size-5" strokeWidth={2.5} />
-                </button>
-              )}
+        {empty ? (
+          <form onSubmit={submit} className="flex flex-1 flex-col overflow-y-auto px-4">
+            <div className="m-auto w-full max-w-2xl py-10">
+              <EmptyState composer={composer(true)} error={errorNote} onAsk={(q) => void ask(q)} />
             </div>
-            <p className="mt-2 flex justify-between gap-4 px-1 text-xs leading-relaxed text-faint">
-              <span>{DISCLAIMER}</span>
-              {input.length > MAX * 0.8 ? (
-                <span className="shrink-0 tabular-nums">
-                  {input.length}/{MAX}
-                </span>
-              ) : null}
-            </p>
-          </div>
-        </form>
+            <p className="mx-auto max-w-2xl pb-4 text-center text-xs leading-relaxed text-faint">{DISCLAIMER}</p>
+          </form>
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto">
+              <div className="mx-auto max-w-3xl space-y-5 px-4 pb-44 pt-8">
+                {loadingConv ? (
+                  <TurnSkeleton />
+                ) : (
+                  turns.map((t, i) => (
+                    <Turn
+                      key={t.key}
+                      turn={t}
+                      active={!busy && i === turns.length - 1}
+                      onAnswer={(step, choices, labels) => ask(labels.join(', '), { step, choices })}
+                    />
+                  ))
+                )}
+                <div ref={bottom} />
+              </div>
+            </div>
+
+            <form
+              onSubmit={submit}
+              className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-2xl bg-gradient-to-t from-canvas via-canvas/90 to-transparent px-3 pb-3 pt-10 sm:px-4"
+            >
+              <div className="pointer-events-auto mx-auto max-w-3xl">
+                {errorNote}
+                {composer(false)}
+                <p className="mt-2 flex justify-between gap-4 px-1 text-xs leading-relaxed text-faint">
+                  <span>{DISCLAIMER}</span>
+                  {input.length > MAX * 0.8 ? (
+                    <span className="shrink-0 tabular-nums">
+                      {input.length}/{MAX}
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+            </form>
+          </>
+        )}
       </main>
     </div>
   )
@@ -339,7 +378,15 @@ function SideLink(props: { to: string; icon: typeof SettingsIcon; label: string;
   )
 }
 
-function EmptyState({ onAsk }: { onAsk: (q: string) => void }) {
+function EmptyState({
+  composer,
+  error,
+  onAsk,
+}: {
+  composer: ReactNode
+  error: ReactNode
+  onAsk: (q: string) => void
+}) {
   const root = useRef<HTMLDivElement>(null)
   useGSAP(
     () => {
@@ -347,46 +394,39 @@ function EmptyState({ onAsk }: { onAsk: (q: string) => void }) {
       mm.add(MOTION_OK, () => {
         gsap
           .timeline({ defaults: { ease: 'power3.out' } })
-          .from('.es-mark, .es-title, .es-copy', { y: 14, autoAlpha: 0, duration: 0.5, stagger: 0.06 })
-          .from('.es-card', { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.05 }, '-=0.25')
+          .from('.es-mark, .es-title, .es-box', { y: 14, autoAlpha: 0, duration: 0.5, stagger: 0.06 })
       })
       return () => mm.revert()
     },
     { scope: root },
   )
   return (
-    <div ref={root} className="pt-[8vh] text-center">
-      <span className="es-mark mx-auto grid size-14 place-items-center rounded-2xl bg-accent text-accent-ink shadow-glow">
-        <Mark className="size-7" />
+    <div ref={root} className="text-center">
+      <span className="es-mark mx-auto grid size-11 place-items-center rounded-xl bg-accent text-accent-ink">
+        <Mark className="size-6" />
       </span>
-      <h1 className="es-title mt-7 font-display text-4xl font-extrabold tracking-[-0.03em] text-fg sm:text-5xl">
-        What would you like to know?
+      <h1 className="es-title mt-5 font-display text-3xl font-medium tracking-[-0.02em] text-fg sm:text-4xl">
+        How can I help with your health today?
       </h1>
-      <p className="es-copy mx-auto mt-3 max-w-md text-base text-muted">
-        Ask about a condition, a symptom or a medicine. Every answer cites its sources.
-      </p>
-      <div className="mt-9 grid gap-3 text-left sm:grid-cols-2">
-        {EXAMPLES.map((ex) => (
-          <ExampleCard key={ex.q} {...ex} onAsk={onAsk} />
+      <div className="es-box mt-7">
+        {error}
+        {composer}
+      </div>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {EXAMPLES.map(({ icon: Icon, label, q }, i) => (
+          <button
+            key={q}
+            style={{ animationDelay: `${280 + i * 50}ms` }}
+            type="button"
+            onClick={() => onAsk(q)}
+            title={q}
+            className="es-chip inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-canvas px-3.5 text-sm text-fg transition hover:-translate-y-px hover:border-fg/25 hover:shadow-[var(--shadow-card)]"
+          >
+            <Icon className="size-4 text-muted" aria-hidden />
+            {label}
+          </button>
         ))}
       </div>
     </div>
-  )
-}
-
-function ExampleCard({ icon: Icon, kind, q, onAsk }: (typeof EXAMPLES)[number] & { onAsk: (q: string) => void }) {
-  return (
-    <button
-      onClick={() => onAsk(q)}
-      className="es-card panel group flex flex-col items-start justify-start rounded-2xl px-4 py-4 text-left transition-shadow hover:shadow-[var(--shadow-lift)]"
-    >
-      <span className="label flex items-center gap-2 text-faint group-hover:text-accent">
-        <span className="grid size-6 place-items-center rounded-md bg-accent/10 text-accent">
-          <Icon className="size-3.5" aria-hidden />
-        </span>
-        {kind}
-      </span>
-      <span className="mt-2 block text-[0.9375rem] text-fg">{q}</span>
-    </button>
   )
 }
