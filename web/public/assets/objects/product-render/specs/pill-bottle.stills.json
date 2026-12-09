@@ -1,0 +1,37 @@
+{
+ "id": "pill-bottle",
+ "made": "2026-12-09T06:55:22.320Z",
+ "px": 1600,
+ "grounds": [
+  "light"
+ ],
+ "colors": [
+  "green"
+ ],
+ "variants": {
+  "three-quarter": {
+   "view": "three-quarter",
+   "scene": null,
+   "off": false,
+   "grounds": [
+    "light"
+   ],
+   "stills": {
+    "light": {
+     "green": {
+      "file": "stills/pill-bottle-three-quarter-green.webp",
+      "w": 1321,
+      "h": 1633
+     }
+    }
+   },
+   "box": [
+    0.0045,
+    0.0043,
+    0.972,
+    0.9871
+   ],
+   "px": 1600
+  }
+ }
+}

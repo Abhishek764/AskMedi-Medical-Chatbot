@@ -298,19 +298,7 @@
           <div class="panel" data-fx="painterly-landscape" data-fx-seed="41"
                data-fx-palette='{"bg":"#d9ccb7","surface":"#e9e0d2","ink":"#2a2622","accent":"#a8794a"}'
                data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"speed":0,"drift":0}'>
-            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:max(24px, 50% - 170px);--ay:40px;--ay-sm:24px">
-              <div class="ui ui-panel ui-checks" data-ui="checklist">
-                <div class="ui-checks__head"><div class="ui-title">Medicine check: headache</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>3 of 5</div></div>
-                <div class="ui-checks__bar"><i data-checks-bar style="--k:0.6"></i></div>
-                <ul class="ui-checks__list">
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Age group: adult</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Not pregnant</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Takes a blood thinner</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Paracetamol: label dose shown</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Ibuprofen: withheld, see a pharmacist</span></li>
-                </ul>
-              </div>
-            </div></div>
+            <div data-product="/assets/objects/product-render/specs/pill-bottle.json" data-product-place="card" data-product-params='{"turn":1}'></div>
           </div>
         </article>
         <article class="card card--row card--open span-6 m-nolift" id="routing">
@@ -405,19 +393,8 @@
           <h2 id="faq-h">Questions</h2>
           <p class="muted">What people ask before they sign up.</p>
           <p><a class="link" href="https://github.com/Abhishek764/AskMedi-Medical-Chatbot/issues">Report a problem</a></p>
-          <div class="panel" data-fx="painterly-landscape" data-fx-seed="64"
-               data-fx-palette='{"bg":"#cfcfcb","surface":"#dededa","ink":"#262626","accent":"#8a8578"}'
-               data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"speed":0,"drift":0}'>
-            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:max(24px, 50% - 170px);--ay:40px;--ay-sm:24px">
-              <div class="ui ui-panel ui-checks" data-ui="checklist" data-ui-still>
-                <div class="ui-checks__head"><div class="ui-title">Your account</div><span class="ui-spacer"></span><div class="ui-meta">Settings</div></div>
-                <ul class="ui-checks__list">
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Free, no card on file</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Download your data</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Delete account and every conversation</span></li>
-                </ul>
-              </div>
-            </div></div>
+          <div class="panel">
+            <div data-product="/assets/objects/product-render/specs/stethoscope.json" data-product-place="card" data-product-params='{"turn":1}'></div>
           </div>
         </div>
         <div class="faq span-6 start-7">
@@ -469,7 +446,17 @@
   if ((navigator.hardwareConcurrency || 4) <= 2 || (navigator.connection && navigator.connection.saveData))
     document.querySelectorAll('[data-print]').forEach(function (el) { el.setAttribute('data-print-params', JSON.stringify(Object.assign(JSON.parse(el.getAttribute('data-print-params') || '{}'), { turn: 0 }))) })
 </script>
+<script>
+  /* the product renders turn live in 3D only on a capable desktop (8+ cores, a fine pointer, motion allowed, no Save-Data);
+     everywhere else they show their sharp studio still, so scrolling stays smooth on any device */
+  (function () {
+    var rich = (navigator.hardwareConcurrency || 4) >= 8 && !(navigator.connection && navigator.connection.saveData) &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(min-width: 1024px) and (pointer: fine)').matches;
+    document.querySelectorAll('[data-product]').forEach(function (el) { el.setAttribute('data-product-mode', rich ? 'live' : 'image') })
+  })()
+</script>
 <script type="module" src="/assets/objects/_print-core/auto.js"></script>
+<script type="module" src="/assets/objects/product-render/auto.js"></script>
 <script type="module" src="/src/landing/landing.ts"></script>
 </body>
 </html>

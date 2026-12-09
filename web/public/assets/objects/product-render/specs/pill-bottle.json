@@ -1,0 +1,31 @@
+{
+  "id": "pill-bottle",
+  "name": "Pill bottle",
+  "label": "An amber pill bottle with a white cap and a green label, two capsules beside it",
+  "units": "m",
+  "angle": -30,
+  "camera": { "elev": 16 },
+  "turn": { "mode": "sway", "amp": 24, "period": 20 },
+  "colors": [{ "id": "green", "name": "Clinical green", "accent": "#1d6b50" }],
+  "supports": ["three-quarter", "side"],
+  "make": { "variants": ["three-quarter"], "grounds": ["light"], "px": 1600 },
+  "materials": {
+    "amber": { "kind": "plastic", "color": "#b8641c", "finish": "gloss" },
+    "cap": { "kind": "plastic", "color": "#f4f3ef", "finish": "satin" },
+    "label": { "kind": "paint", "color": "#f7f6f2", "finish": "matte" },
+    "band": { "kind": "paint", "color": "accent", "finish": "satin" },
+    "shell": { "kind": "plastic", "color": "#f4f3ef", "finish": "gloss" },
+    "shell2": { "kind": "paint", "color": "accent", "finish": "gloss" }
+  },
+  "parts": [
+    { "name": "body", "type": "cylinder", "at": [0, 0.0375, 0], "axis": "y", "r": 0.022, "h": 0.075, "round": 0.004, "mat": "amber" },
+    { "name": "neck", "type": "cylinder", "at": [0, 0.078, 0], "axis": "y", "r": 0.0195, "h": 0.008, "round": 0.002, "mat": "amber" },
+    { "name": "label", "type": "cylinder", "at": [0, 0.036, 0], "axis": "y", "r": 0.0224, "h": 0.044, "round": 0.0006, "mat": "label" },
+    { "name": "band", "type": "cylinder", "at": [0, 0.051, 0], "axis": "y", "r": 0.0227, "h": 0.007, "round": 0.0006, "mat": "band" },
+    { "name": "cap", "type": "cylinder", "at": [0, 0.0915, 0], "axis": "y", "r": 0.0238, "h": 0.021, "round": 0.003, "mat": "cap", "seams": [-0.55, -0.2, 0.15, 0.5] },
+    { "name": "capsule a white", "type": "tube", "from": [0.044, 0.0048, 0.018], "to": [0.0545, 0.0048, 0.0235], "r": 0.0048, "cap": "round", "mat": "shell" },
+    { "name": "capsule a green", "type": "tube", "from": [0.0545, 0.0048, 0.0235], "to": [0.065, 0.0048, 0.029], "r": 0.0049, "cap": "round", "mat": "shell2" },
+    { "name": "capsule b white", "type": "tube", "from": [0.036, 0.0048, -0.03], "to": [0.047, 0.0048, -0.0345], "r": 0.0048, "cap": "round", "mat": "shell" },
+    { "name": "capsule b green", "type": "tube", "from": [0.047, 0.0048, -0.0345], "to": [0.058, 0.0048, -0.039], "r": 0.0049, "cap": "round", "mat": "shell2" }
+  ]
+}
