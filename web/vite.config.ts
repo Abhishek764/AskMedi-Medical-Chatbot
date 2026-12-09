@@ -46,6 +46,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/v1': { target: process.env.ASKMEDI_API ?? 'http://localhost:8000', changeOrigin: true },
+      // the warm-up ping (src/lib/warm.ts), as vercel.json rewrites it in production
+      '/healthz': { target: process.env.ASKMEDI_API ?? 'http://localhost:8000', changeOrigin: true },
     },
   },
   test: {
