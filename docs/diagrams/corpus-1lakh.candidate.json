@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Plan: 1-lakh medical corpus pipeline",
+    "locale": "en",
+    "output": "docs/diagrams/corpus-1lakh.html",
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    { "label": "Sources by region" },
+    { "label": "Bulk fetch" },
+    { "label": "Gate and clean" },
+    { "label": "Chunk and index" },
+    { "label": "Check and serve" }
+  ],
+  "nodes": [
+    { "id": "us", "type": "external", "label": "US public domain", "sublabel": "DailyMed · NIH · CDC · MedlinePlus", "tag": "~48k", "stage": 0, "row": 0 },
+    { "id": "papers", "type": "external", "label": "Research papers", "sublabel": "PMC OA · SciELO (CC BY)", "tag": "~45k", "stage": 0, "row": 1 },
+    { "id": "gov", "type": "external", "label": "UK · EU · CA · AU", "sublabel": "gov.uk · NHS · EMA · NHMRC", "tag": "~15k", "stage": 0, "row": 2 },
+    { "id": "india", "type": "external", "label": "India · Africa", "sublabel": "data.gov.in · ministries", "tag": "permission", "stage": 0, "row": 3 },
+    { "id": "who", "type": "external", "label": "WHO · PAHO", "sublabel": "CC BY-NC licence", "tag": "NC only", "stage": 0, "row": 4 },
+    { "id": "loaders", "type": "backend", "label": "Bulk loaders", "sublabel": "S3 · zip · OAI-PMH · resumable", "stage": 1, "row": 2 },
+    { "id": "raw", "type": "database", "label": "Raw store", "sublabel": "Cloudflare R2", "stage": 1, "row": 4 },
+    { "id": "gate", "type": "security", "label": "Licence gate", "sublabel": "allowlist in code", "stage": 2, "row": 1 },
+    { "id": "dedupe", "type": "backend", "label": "Dedupe + tag", "sublabel": "MinHash · region · lang", "stage": 2, "row": 3 },
+    { "id": "chunk", "type": "backend", "label": "Chunk + embed", "sublabel": "parent-child · bge-small", "stage": 3, "row": 1 },
+    { "id": "open", "type": "database", "label": "corpus-open", "sublabel": "Qdrant · int8", "tag": "commercial", "stage": 3, "row": 2 },
+    { "id": "nc", "type": "database", "label": "corpus-nc", "sublabel": "Qdrant · WHO extra", "tag": "non-commercial", "stage": 3, "row": 4 },
+    { "id": "clinician", "type": "external", "label": "Clinician", "sublabel": "0.5% sample", "stage": 4, "row": 0 },
+    { "id": "evals", "type": "security", "label": "Eval gate", "sublabel": "golden sets · Ragas", "stage": 4, "row": 1 },
+    { "id": "api", "type": "backend", "label": "AskMedi API", "sublabel": "QDRANT_COLLECTION flip", "stage": 4, "row": 3 }
+  ],
+  "flows": [
+    { "id": "us-loaders", "from": "us", "to": "loaders", "label": "public domain" },
+    { "id": "papers-loaders", "from": "papers", "to": "loaders", "label": "CC BY articles", "variant": "emphasis" },
+    { "id": "gov-loaders", "from": "gov", "to": "loaders", "label": "OGL · CC BY" },
+    { "id": "india-loaders", "from": "india", "to": "loaders", "label": "with permission" },
+    { "id": "who-loaders", "from": "who", "to": "loaders", "label": "NC docs", "variant": "dashed" },
+    { "id": "loaders-raw", "from": "loaders", "to": "raw", "label": "raw files" },
+    { "id": "loaders-gate", "from": "loaders", "to": "gate", "label": "documents", "variant": "emphasis" },
+    { "id": "gate-dedupe", "from": "gate", "to": "dedupe", "label": "allowed only", "variant": "security" },
+    { "id": "dedupe-chunk", "from": "dedupe", "to": "chunk", "label": "unique docs", "variant": "emphasis" },
+    { "id": "chunk-open", "from": "chunk", "to": "open", "label": "vectors", "variant": "emphasis" },
+    { "id": "chunk-nc", "from": "chunk", "to": "nc", "label": "NC vectors", "variant": "dashed" },
+    { "id": "open-evals", "from": "open", "to": "evals", "label": "new version" },
+    { "id": "clinician-evals", "from": "clinician", "to": "evals", "label": "spot-check" },
+    { "id": "evals-api", "from": "evals", "to": "api", "label": "pass, then flip", "variant": "emphasis" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Tools", "items": [
+      "Fetch: aws s3 (PMC bucket), openFDA and DailyMed bulk zips, httpx with rate limits",
+      "Store: Cloudflare R2 for raw files and corpus snapshot; manifest.csv stays in git",
+      "Index: fastembed bge-small, BM25, Qdrant Cloud with int8 quantisation",
+      "Check: golden sets, Ragas, CI eval gate, clinician sample"
+    ] },
+    { "dot": "rose", "title": "Licence rule", "items": [
+      "Open collection: public domain, CC0, CC BY, CC BY-SA, OGL, GODL",
+      "NC sources (WHO, PAHO) go only to corpus-nc, used only if the app stays free",
+      "Indian and African ministry guidance needs a written permission first"
+    ] },
+    { "dot": "amber", "title": "Phases", "items": [
+      "1: bulk loaders, R2, dedupe, Qdrant sizing (about 70k docs)",
+      "2: UK, EU, Canada and Australia, NIH, MedQuAD (about 95k)",
+      "3: India, Africa, Latin America, Hindi, Indian brand names (1 lakh+)"
+    ] },
+    { "dot": "emerald", "title": "Keep it fresh", "items": [
+      "Monthly cron re-fetches changed sources and removes retracted papers",
+      "Questions with no source found decide what to ingest next"
+    ] }
+  ]
+}

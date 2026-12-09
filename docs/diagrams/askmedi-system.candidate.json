@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AskMedi: how a question gets answered",
+    "locale": "en",
+    "output": "docs/diagrams/askmedi-system.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot.git",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "a46c3ddc6cc5414c97ff648e6d0e77596516a37c"
+    }
+  },
+  "components": [
+    { "id": "people", "type": "external", "label": "People", "sublabel": "web · Android", "pos": [40, 200], "size": [150, 64],
+      "sources": [{ "path": "README.md", "line": 1, "end_line": 20 }] },
+    { "id": "web", "type": "frontend", "label": "Web app", "sublabel": "React (Vite) on Vercel", "pos": [280, 200], "size": [150, 64],
+      "sources": [{ "path": "web/src/main.tsx", "line": 1, "end_line": 13 }, { "path": "web/vercel.json", "line": 14, "end_line": 26 }] },
+    { "id": "android", "type": "frontend", "label": "Android app", "sublabel": "Flutter APK", "pos": [280, 360], "size": [150, 64],
+      "sources": [{ "path": "mobile/lib/main.dart", "line": 1, "end_line": 29 }, { "path": "mobile/lib/api/client.dart", "line": 11, "end_line": 12 }] },
+    { "id": "api", "type": "backend", "label": "FastAPI /v1", "sublabel": "Render free · auth · SSE", "pos": [520, 200], "size": [150, 64],
+      "sources": [{ "path": "backend/app/main.py", "line": 44, "end_line": 133 }, { "path": "backend/app/api/v1/conversations.py", "line": 137, "end_line": 215 }, { "path": "deploy/render-free.yaml", "line": 1, "end_line": 32 }] },
+    { "id": "neon", "type": "database", "label": "Neon Postgres", "sublabel": "users · chats · registry", "pos": [520, 40], "size": [150, 64],
+      "sources": [{ "path": "backend/app/db/session.py", "line": 14, "end_line": 27 }, { "path": "backend/app/api/v1/conversations.py", "line": 227, "end_line": 295 }] },
+    { "id": "guard", "type": "security", "label": "Input guard", "sublabel": "crisis · scope · PII · NeMo", "pos": [760, 200], "size": [150, 64],
+      "sources": [{ "path": "backend/app/guards/input_guard.py", "line": 37, "end_line": 95 }, { "path": "backend/app/guards/nemo.py", "line": 64, "end_line": 102 }, { "path": "backend/app/rag/pipeline.py", "line": 176, "end_line": 233 }] },
+    { "id": "medicine", "type": "backend", "label": "Medicine check", "sublabel": "3 questions · OTC labels", "pos": [760, 40], "size": [150, 64],
+      "sources": [{ "path": "backend/app/triage/compose.py", "line": 82, "end_line": 160 }, { "path": "backend/app/rag/pipeline.py", "line": 207, "end_line": 216 }] },
+    { "id": "retriever", "type": "backend", "label": "Hybrid retriever", "sublabel": "plan · RRF · abstain", "pos": [1000, 200], "size": [150, 64],
+      "sources": [{ "path": "backend/app/rag/retriever.py", "line": 27, "end_line": 103 }, { "path": "backend/app/rag/pipeline.py", "line": 243, "end_line": 290 }] },
+    { "id": "qdrant", "type": "database", "label": "Qdrant Cloud", "sublabel": "bge-small + BM25", "pos": [1240, 200], "size": [150, 64],
+      "sources": [{ "path": "backend/app/rag/store.py", "line": 25, "end_line": 158 }, { "path": "backend/app/rag/embeddings.py", "line": 49, "end_line": 71 }] },
+    { "id": "generator", "type": "backend", "label": "Generator", "sublabel": "LLM or extractive", "pos": [1000, 360], "size": [150, 64],
+      "sources": [{ "path": "backend/app/rag/generate.py", "line": 47, "end_line": 149 }, { "path": "backend/app/core/container.py", "line": 52, "end_line": 60 }] },
+    { "id": "llm", "type": "cloud", "label": "LLM chain", "sublabel": "OpenAI → Gemini → Claude", "pos": [1240, 360], "size": [150, 64],
+      "sources": [{ "path": "backend/app/core/container.py", "line": 26, "end_line": 50 }, { "path": "backend/app/rag/llm.py", "line": 233, "end_line": 257 }] },
+    { "id": "verifier", "type": "security", "label": "Verifier", "sublabel": "cites · numbers · rail", "pos": [760, 360], "size": [150, 64],
+      "sources": [{ "path": "backend/app/rag/verify.py", "line": 64, "end_line": 112 }, { "path": "backend/app/rag/pipeline.py", "line": 301, "end_line": 380 }] },
+    { "id": "sources", "type": "external", "label": "Medical sources", "sublabel": "MedlinePlus · FDA · PMC", "pos": [1000, 40], "size": [150, 64],
+      "sources": [{ "path": "backend/app/ingest/sources.py", "line": 99, "end_line": 180 }, { "path": "backend/app/ingest/sources.py", "line": 181, "end_line": 236 }, { "path": "backend/app/ingest/sources.py", "line": 300, "end_line": 395 }] },
+    { "id": "ingest", "type": "backend", "label": "Ingest CLI", "sublabel": "licence · chunk · embed", "pos": [1240, 40], "size": [150, 64],
+      "sources": [{ "path": "backend/app/ingest/pipeline.py", "line": 51, "end_line": 128 }, { "path": "backend/app/rag/chunking.py", "line": 60, "end_line": 110 }] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "answer_stream() pipeline", "wraps": ["guard", "retriever", "generator", "verifier"] },
+    { "kind": "region", "label": "Offline ingestion", "wraps": ["sources", "ingest"] }
+  ],
+  "connections": [
+    { "id": "people-web", "from": "people", "to": "web", "label": "browser", "variant": "emphasis" },
+    { "id": "people-android", "from": "people", "to": "android", "label": "APK" },
+    { "id": "web-api", "from": "web", "to": "api", "label": "/v1 proxy", "variant": "emphasis" },
+    { "id": "android-api", "from": "android", "to": "api", "label": "HTTPS" },
+    { "id": "api-neon", "from": "api", "to": "neon", "label": "SQL" },
+    { "id": "api-guard", "from": "api", "to": "guard", "label": "question", "variant": "emphasis" },
+    { "id": "guard-medicine", "from": "guard", "to": "medicine", "label": "symptom" },
+    { "id": "guard-retriever", "from": "guard", "to": "retriever", "label": "allowed", "variant": "emphasis" },
+    { "id": "retriever-qdrant", "from": "retriever", "to": "qdrant", "label": "dense+BM25" },
+    { "id": "retriever-generator", "from": "retriever", "to": "generator", "label": "top passages", "variant": "emphasis" },
+    { "id": "generator-llm", "from": "generator", "to": "llm", "label": "prompt" },
+    { "id": "generator-verifier", "from": "generator", "to": "verifier", "label": "draft", "variant": "emphasis" },
+    { "id": "verifier-api", "from": "verifier", "to": "api", "label": "verified SSE", "variant": "emphasis" },
+    { "id": "sources-ingest", "from": "sources", "to": "ingest", "label": "fetch" },
+    { "id": "ingest-qdrant", "from": "ingest", "to": "qdrant", "label": "upsert", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "rose", "title": "Safety", "items": [
+      "Crisis or emergency stops the answer and returns fixed helpline copy",
+      "Abstain gate refuses when sources are too weak",
+      "Verifier drops uncited sentences and invented numbers; NeMo output rail runs last"
+    ] },
+    { "dot": "emerald", "title": "Free stack", "items": [
+      "Embeddings: fastembed bge-small, local ONNX; reranker off on Render free (512 MB)",
+      "No LLM key: extractive answers (verbatim source sentences)",
+      "Rate limits and answer cache in memory (Redis only if REDIS_URL is set)"
+    ] },
+    { "dot": "cyan", "title": "Data today", "items": [
+      "1,677 docs, about 22k vectors",
+      "Licence allowlist enforced at ingest",
+      "Planned 1-lakh pipeline: see the corpus diagram"
+    ] },
+    { "dot": "slate", "title": "Ops", "items": [
+      "Prometheus /metrics, Grafana, Logfire and LangSmith traces, Sentry (optional)",
+      "GitHub Actions: tests and eval gate; Render redeploys on push"
+    ] }
+  ]
+}
