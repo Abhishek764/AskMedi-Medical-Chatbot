@@ -1,0 +1,469 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "AskMedi RAG workflow: one question, step by step",
+    "locale": "en",
+    "output": "docs/diagrams/rag-workflow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot.git",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "5deefd8d53089d2d79c0c9c35df35c0d7c98c2c8"
+    }
+  },
+  "lanes": [
+    {
+      "id": "stops",
+      "label": "Stops and refusals",
+      "variant": "exception"
+    },
+    {
+      "id": "app",
+      "label": "App and API"
+    },
+    {
+      "id": "safety",
+      "label": "Safety in"
+    },
+    {
+      "id": "retrieve",
+      "label": "Retrieve"
+    },
+    {
+      "id": "generate",
+      "label": "Generate and verify"
+    }
+  ],
+  "phases": [
+    {
+      "id": "intake",
+      "label": "Ask",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "find",
+      "label": "Find sources",
+      "fromCol": 2,
+      "toCol": 4,
+      "variant": "emphasis"
+    },
+    {
+      "id": "answer",
+      "label": "Answer",
+      "fromCol": 5,
+      "toCol": 5
+    }
+  ],
+  "mainPath": [
+    "question",
+    "api",
+    "guard",
+    "plan",
+    "search",
+    "rerank",
+    "generator",
+    "verifier",
+    "answer"
+  ],
+  "nodes": [
+    {
+      "id": "question",
+      "lane": "app",
+      "col": 0,
+      "type": "external",
+      "label": "User question",
+      "sublabel": "web or Android"
+    },
+    {
+      "id": "api",
+      "lane": "app",
+      "col": 1,
+      "type": "backend",
+      "label": "FastAPI SSE",
+      "sublabel": "POST /messages · JWT",
+      "sources": [
+        {
+          "path": "backend/app/api/v1/conversations.py",
+          "line": 137,
+          "end_line": 215
+        }
+      ]
+    },
+    {
+      "id": "answer",
+      "lane": "app",
+      "col": 5,
+      "type": "frontend",
+      "label": "Streamed answer",
+      "sublabel": "sentences + [n] cites",
+      "tag": "saved to Neon",
+      "sources": [
+        {
+          "path": "backend/app/rag/pipeline.py",
+          "line": 332,
+          "end_line": 392
+        },
+        {
+          "path": "backend/app/api/v1/conversations.py",
+          "line": 227,
+          "end_line": 295
+        }
+      ]
+    },
+    {
+      "id": "guard",
+      "lane": "safety",
+      "col": 1,
+      "type": "security",
+      "label": "Input guard",
+      "sublabel": "crisis · scope · PII redact",
+      "tag": "rules, no LLM",
+      "sources": [
+        {
+          "path": "backend/app/guards/input_guard.py",
+          "line": 37,
+          "end_line": 95
+        },
+        {
+          "path": "backend/app/rag/pipeline.py",
+          "line": 176,
+          "end_line": 226
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "lane": "retrieve",
+      "col": 2,
+      "type": "backend",
+      "label": "Query plan",
+      "sublabel": "rewrite · abbrev · brand→generic",
+      "sources": [
+        {
+          "path": "backend/app/rag/query.py",
+          "line": 162,
+          "end_line": 174
+        },
+        {
+          "path": "backend/app/rag/query.py",
+          "line": 14,
+          "end_line": 40
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "lane": "retrieve",
+      "col": 3,
+      "type": "database",
+      "label": "Hybrid search",
+      "sublabel": "bge-small + BM25 → RRF",
+      "tag": "top 30 chunks",
+      "sources": [
+        {
+          "path": "backend/app/rag/store.py",
+          "line": 115,
+          "end_line": 143
+        },
+        {
+          "path": "backend/app/rag/bm25.py",
+          "line": 1,
+          "end_line": 7
+        },
+        {
+          "path": "backend/app/rag/embeddings.py",
+          "line": 49,
+          "end_line": 71
+        }
+      ]
+    },
+    {
+      "id": "rerank",
+      "lane": "retrieve",
+      "col": 4,
+      "type": "backend",
+      "label": "Rerank + abstain",
+      "sublabel": "best per section → top 5",
+      "sources": [
+        {
+          "path": "backend/app/rag/retriever.py",
+          "line": 45,
+          "end_line": 103
+        },
+        {
+          "path": "backend/app/rag/rerank.py",
+          "line": 37,
+          "end_line": 68
+        },
+        {
+          "path": "backend/app/rag/pipeline.py",
+          "line": 269,
+          "end_line": 288
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "lane": "generate",
+      "col": 3,
+      "type": "cloud",
+      "label": "LLM chain",
+      "sublabel": "OpenAI → Gemini → Claude",
+      "sources": [
+        {
+          "path": "backend/app/core/container.py",
+          "line": 26,
+          "end_line": 60
+        },
+        {
+          "path": "backend/app/rag/llm.py",
+          "line": 233,
+          "end_line": 257
+        }
+      ]
+    },
+    {
+      "id": "generator",
+      "lane": "generate",
+      "col": 4,
+      "type": "backend",
+      "label": "Generator",
+      "sublabel": "JSON draft, cite every line",
+      "tag": "extractive fallback",
+      "sources": [
+        {
+          "path": "backend/app/rag/generate.py",
+          "line": 72,
+          "end_line": 80
+        },
+        {
+          "path": "backend/app/rag/generate.py",
+          "line": 106,
+          "end_line": 142
+        }
+      ]
+    },
+    {
+      "id": "verifier",
+      "lane": "generate",
+      "col": 5,
+      "type": "security",
+      "label": "Verifier",
+      "sublabel": "cite · support · numbers",
+      "tag": "+ NeMo output rail",
+      "sources": [
+        {
+          "path": "backend/app/rag/verify.py",
+          "line": 64,
+          "end_line": 112
+        },
+        {
+          "path": "backend/app/rag/pipeline.py",
+          "line": 358,
+          "end_line": 376
+        }
+      ]
+    },
+    {
+      "id": "crisis",
+      "lane": "stops",
+      "col": 2,
+      "type": "security",
+      "label": "Crisis card",
+      "sublabel": "helplines by country",
+      "sources": [
+        {
+          "path": "backend/app/rag/pipeline.py",
+          "line": 185,
+          "end_line": 206
+        }
+      ]
+    },
+    {
+      "id": "medicine",
+      "lane": "stops",
+      "col": 3,
+      "type": "backend",
+      "label": "Medicine check",
+      "sublabel": "3 questions · OTC label",
+      "sources": [
+        {
+          "path": "backend/app/triage/compose.py",
+          "line": 82,
+          "end_line": 160
+        },
+        {
+          "path": "backend/app/rag/pipeline.py",
+          "line": 207,
+          "end_line": 216
+        }
+      ]
+    },
+    {
+      "id": "refusal",
+      "lane": "stops",
+      "col": 4,
+      "type": "security",
+      "label": "Safe refusal",
+      "sublabel": "says why, no guess",
+      "sources": [
+        {
+          "path": "backend/app/rag/pipeline.py",
+          "line": 218,
+          "end_line": 225
+        },
+        {
+          "path": "backend/app/rag/pipeline.py",
+          "line": 284,
+          "end_line": 330
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "ask",
+      "from": "question",
+      "to": "api",
+      "label": "question",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "to-guard",
+      "from": "api",
+      "to": "guard",
+      "label": "text + role",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "allowed",
+      "from": "guard",
+      "to": "plan",
+      "label": "allowed",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "queries",
+      "from": "plan",
+      "to": "search",
+      "label": "dense + sparse",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "candidates",
+      "from": "search",
+      "to": "rerank",
+      "label": "30 chunks",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "passages",
+      "from": "rerank",
+      "to": "generator",
+      "label": "5 sections",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "prompt",
+      "from": "generator",
+      "to": "llm",
+      "label": "prompt",
+      "role": "branch"
+    },
+    {
+      "id": "draft",
+      "from": "generator",
+      "to": "verifier",
+      "label": "draft + cites",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "verified",
+      "from": "verifier",
+      "to": "answer",
+      "label": "verified",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "crisis-stop",
+      "from": "guard",
+      "to": "crisis",
+      "label": "crisis",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "symptom",
+      "from": "guard",
+      "to": "medicine",
+      "label": "symptom",
+      "role": "branch"
+    },
+    {
+      "id": "abstain",
+      "from": "rerank",
+      "to": "refusal",
+      "label": "score < 0.5",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "withheld",
+      "from": "verifier",
+      "to": "refusal",
+      "label": "under 50% kept",
+      "variant": "security",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Why hybrid search",
+      "items": [
+        "Dense vectors (bge-small) catch meaning: 'sugar disease' finds diabetes",
+        "BM25 catches exact words: drug names, brands, abbreviations",
+        "RRF merges both lists with no weights to tune",
+        "Ablation (382 templated questions): dense alone R@1 0.932, hybrid + rerank 0.929; hard-set run still to do"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Why parent-child chunks",
+      "items": [
+        "Search runs on small children (about 220 words) so matches are precise",
+        "The LLM reads the whole parent section (up to 1,100 words) so it has context",
+        "Each child starts with title › section · source · year"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Why a verifier after the LLM",
+      "items": [
+        "A sentence is kept only if it cites a passage, shares its words (≥ 0.5) and every number appears in it",
+        "Public users never get dose or diagnosis sentences",
+        "If fewer than half the sentences survive, AskMedi refuses instead"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Speed and cost",
+      "items": [
+        "Same question again: answer cache (in memory, or Redis when set)",
+        "At most 4 answers at once; more get a 'busy' reply",
+        "Every LLM fails: extractive answer from source sentences, so chat still works for free"
+      ]
+    }
+  ]
+}
