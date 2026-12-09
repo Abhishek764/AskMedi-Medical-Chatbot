@@ -64,15 +64,15 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* Dark theme: deep forest ground (the landing's results band), mint accent. */
+/* Dark theme: flat charcoal ground (the landing's results band), mint accent. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-ink: #0f1513;
-  --color-ink-2: #18201c;
-  --color-fg: #e8efe9;
-  --color-muted: #b9c6bf;
-  --color-faint: #93a39a;
-  --color-line: rgb(232 239 233 / 0.12);
+  --color-ink: #161616;
+  --color-ink-2: #1f1f1f;
+  --color-fg: #ededed;
+  --color-muted: #bdbdbd;
+  --color-faint: #9a9a9a;
+  --color-line: rgb(237 237 237 / 0.12);
   --color-accent: #8fd6b4;
   --color-accent-strong: #b2e6cd;
   --color-accent-ink: #0d2018;
@@ -82,19 +82,19 @@
   --color-on-danger: #1c1c1c;
   --color-warn: #f0c36b;
   --color-focus: #8fd6b4;
-  --color-tint: rgb(232 239 233 / 0.06);
-  --color-tint-strong: rgb(232 239 233 / 0.12);
-  --shadow-card: 0 0 0 1px rgb(232 239 233 / 0.1);
-  --shadow-lift: 0 0 0 1px rgb(232 239 233 / 0.14), 0 24px 48px -24px rgb(0 0 0 / 0.8);
+  --color-tint: rgb(237 237 237 / 0.06);
+  --color-tint-strong: rgb(237 237 237 / 0.12);
+  --shadow-card: 0 0 0 1px rgb(237 237 237 / 0.1);
+  --shadow-lift: 0 0 0 1px rgb(237 237 237 / 0.14), 0 24px 48px -24px rgb(0 0 0 / 0.8);
 }
 
 /* Sky used by the theme switch. Fixed colours: the theme swaps while the sky is on screen. */
 :root {
-  --sky-night: #0f1513;
-  --sky-night-high: #1a3a2d;
+  --sky-night: #161616;
+  --sky-night-high: #262626;
   --sky-day: #e4e4e4;
-  --sky-horizon: #6f9c86;
-  --sky-dawn: #b9d8c8;
+  --sky-horizon: #6b6b6b;
+  --sky-dawn: #c4c4c4;
   --sky-sun: #ffffff;
   --sky-sun-rim: #eceee4;
   --sky-star: #eceee4;
@@ -102,10 +102,6 @@
 
 html {
   background-color: var(--color-ink);
-  background-image:
-    radial-gradient(60% 45% at 12% -5%, rgb(29 107 80 / 0.08), transparent 70%),
-    radial-gradient(50% 40% at 105% 105%, rgb(29 107 80 / 0.06), transparent 70%);
-  background-attachment: fixed;
   color: var(--color-fg);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -123,12 +119,6 @@ body {
 ::selection {
   background: var(--color-accent);
   color: var(--color-accent-ink);
-}
-
-:root[data-theme='dark'] {
-  background-image:
-    radial-gradient(55% 45% at 10% -8%, rgb(44 111 83 / 0.35), transparent 70%),
-    radial-gradient(45% 40% at 100% 110%, rgb(26 58 45 / 0.6), transparent 70%);
 }
 
 /* Default focus ring, in the base layer so an element's own utilities can replace it. */
@@ -152,7 +142,7 @@ body {
   }
   :root[data-theme='dark'] .panel {
     --color-ink-2: #222b26;
-    background: #18201c;
+    background: #1f1f1f;
   }
   /* The one card on a screen that matters most (auth form, composer). */
   .panel-lead {
@@ -432,7 +422,7 @@ select.input option {
   height: 44px;
   flex: none;
   border-radius: 9999px;
-  background: radial-gradient(circle at 40% 35%, var(--color-accent-strong), var(--color-accent));
+  background: var(--color-accent);
   opacity: 0.85;
   transition: transform 4s cubic-bezier(0.37, 0, 0.63, 1);
 }

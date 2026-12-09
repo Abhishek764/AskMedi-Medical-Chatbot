@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="solid" data-motion>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sand" data-buttons="solid" data-motion>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -29,8 +29,8 @@
   /* clinical green on a neutral grey: green already marks a cited sentence in the product */
   --p-bg: #e4e4e4; --p-surface: #ededed; --p-ink: #1c1c1c; --p-muted: #444444;
   --p-accent: #1d6b50; --p-accent-ink: #ffffff; --p-action: #1d6b50; --p-action-ink: #ffffff;
-  --p-inv-bg: #11291f; --p-inv-surface: #1a3a2d; --p-inv-ink: #e8efe9; --p-inv-muted: #9fb8ab;
-  --p-inv-accent: #a6dfc2; --p-inv-accent-ink: #11291f; --p-inv-action: #a6dfc2; --p-inv-action-ink: #11291f;
+  --p-inv-bg: #161616; --p-inv-surface: #222222; --p-inv-ink: #ededed; --p-inv-muted: #a8a8a8;
+  --p-inv-accent: #a6dfc2; --p-inv-accent-ink: #161616; --p-inv-action: #a6dfc2; --p-inv-action-ink: #161616;
   --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-text: "Figtree", system-ui, sans-serif;
   --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -108,15 +108,23 @@
     .app > .app__pane + .app__pane { border-top: 0; }
   }
 
-  /* ThreeUI grounds (src/landing/islands.tsx): the deep forest shows before the shader paints, or if WebGL is refused */
-  .hero__art[data-threeui] { background: radial-gradient(130% 100% at 50% 100%, #2c6f53 0%, #163a2c 45%, #11291f 75%); }
-  .hero__art .tu-layer { mix-blend-mode: screen; } /* the shader's black takes the forest ground; its glow adds light */
-  /* the stream shader paints in violet and orange: tint it to the band's mint so the page keeps one green family */
-  #results .tu-layer { filter: grayscale(1) sepia(1) hue-rotate(100deg) saturate(1.5) brightness(.9); }
+  /* the hero frame: one flat charcoal ground, the product window on it; green stays the accent only */
+  .hero__art { background: #1c1c1c; }
+  /* its pause control sits on the charcoal: the ring takes the inverse action colour (mint) */
+  .hero__art > .ui-pause:focus-visible { outline-color: var(--p-inv-action); }
+  /* the stream shader paints in violet and orange: drop its colour so the band reads as neutral light on charcoal */
+  #results .tu-layer { filter: grayscale(1) brightness(.85); }
   /* the close word: the kit's .86 line-height clips the cap tops inside the footer's overflow */
   #contact .close__word { line-height: 1; }
   #faq .panel { --p-h: 312px; margin-top: var(--s-6); }
-  @media (min-width: 1280px) and (min-height: 860px) { #faq .panel { --p-h: 420px; } }
+  @media (min-width: 1280px) and (min-height: 860px) {
+    #faq .panel { --p-h: 420px; }
+    /* the list fills its screen, so the gap to the footer matches the page's other gaps */
+    #faq .faq > .faq__item { padding-block: calc(var(--s-5) + 12px); }
+    #faq .faq > .faq__item:first-child { padding-top: 0; }
+  }
+  /* phone: the hero window keeps one line a row (the source line is the detail a phone can drop) */
+  @media (max-width: 639px) { .am-row small { display: none; } }
   @media (max-width: 639px) { #faq .panel { --p-h: 220px; } }
   .am-logo { width: 24px; height: 24px; flex: none; color: var(--p-accent); }
   /* one --p-h per card group */
@@ -132,9 +140,9 @@
 <!-- type: software (an AI app that answers health questions from medical sources)
      deal: hero collage, nav nav-mega, close close-word, footer footer-columns, rhythm dark-band, buttons solid,
            mark arc (replaced by AskMedi's own logo), palette: the client's own colours via start.mjs brand
-           (#e4e4e4 ground, #1c1c1c ink, clinical green #1d6b50 accent and action: green already marks a cited sentence in the product; inverse band deep forest #11291f with mint #a6dfc2), type Plus Jakarta Sans 700 + Figtree (the phone app's faces) + DM Mono,
-           grounds: none (bg-mist and bg-band were dealt but turn a section into a centred grid, which breaks the app frame's .fill); lit ground sage
-     effect: ThreeUI EmeraldHorizonBackground in the hero frame (replaces the kit's grain-gradient), ThreeUI StreamConvergenceBackground faint on the #results band; card ground painterly-landscape (the safety cards)
+           (#e4e4e4 ground, #1c1c1c ink, clinical green #1d6b50 accent and action: green already marks a cited sentence in the product; inverse band flat charcoal #161616 with mint #a6dfc2 (client asked for no green gradient)), type Plus Jakarta Sans 700 + Figtree (the phone app's faces) + DM Mono,
+           grounds: none (bg-mist and bg-band were dealt but turn a section into a centred grid, which breaks the app frame's .fill); lit ground sand
+     effect: ThreeUI StreamConvergenceBackground, faint and colourless, on the #results band (the one effect); hero frame flat charcoal; card ground painterly-landscape (the safety cards)
      moments: letters-assemble (#statement, the claim the whole product rests on),
               line-carries-colour (#results, the move onto the dark band where the measured results sit)
      voice: technical-dry. Exact figures from the repo's README, plain verbs, one admission (the free host's wake-up). -->
@@ -204,8 +212,7 @@
         <div class="btn-row"><a class="btn btn--primary" href="/register">Try AskMedi free<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/tag/mobile-v1.0.2">Get the Android app</a></div>
         <p class="hero__proof">Sources: MedlinePlus, FDA drug labels and PubMed Central.</p>
       </div>
-      <div class="hero__art span-6 start-7" role="img" aria-label="AskMedi checking an answer about metformin: five sentences cited to FDA and MedlinePlus passages, one sentence dropped for having no source"
-           data-threeui="emerald-horizon" data-threeui-props='{"speed":0.35,"glow":1.15,"vignette":0.8}'>
+      <div class="hero__art span-6 start-7" role="img" aria-label="AskMedi checking an answer about metformin: five sentences cited to FDA and MedlinePlus passages, one sentence dropped for having no source">
         <div class="ly-piece ly-piece--main am-win" aria-hidden="true">
           <div class="am-win__bar"><span class="am-dots"><i></i><i></i><i></i></span><svg viewBox="0 0 256 256"><path fill="currentColor" fill-rule="evenodd" d="M28 228V92a64 64 0 0 1 64-64h72a64 64 0 0 1 64 64v72a64 64 0 0 1-64 64ZM106 68v38H68v44h38v38h44v-38h38v-44h-38V68Z"/></svg><span>AskMedi · Answer check</span></div>
           <div class="am-win__body">
@@ -351,7 +358,7 @@
             <h3>Emergency numbers before any answer</h3>
             <p>Emergency and crisis messages are caught by fixed rules in about 0.1 s and get helplines, not a chat reply.</p>
             <div class="panel" data-fx="painterly-landscape" data-fx-seed="33"
-                 data-fx-palette='{"bg":"#cdd6c6","surface":"#dce3d6","ink":"#262d24","accent":"#6c8e63"}'
+                 data-fx-palette='{"bg":"#d9ccb7","surface":"#e9e0d2","ink":"#2a2622","accent":"#a8794a"}'
                  data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"speed":0,"drift":0}'>
               <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
                 <div class="ui ui-notify" data-ui="notify">
@@ -481,7 +488,7 @@
           <p class="muted">What people ask before they sign up.</p>
           <p><a class="link" href="https://github.com/Abhishek764/AskMedi-Medical-Chatbot/issues">Report a problem</a></p>
           <div class="panel" data-fx="painterly-landscape" data-fx-seed="64"
-               data-fx-palette='{"bg":"#cdd6c6","surface":"#dce3d6","ink":"#262d24","accent":"#6c8e63"}'
+               data-fx-palette='{"bg":"#cfcfcb","surface":"#dededa","ink":"#262626","accent":"#8a8578"}'
                data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"speed":0,"drift":0}'>
             <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:max(24px, 50% - 170px);--ay:40px;--ay-sm:24px">
               <div class="ui ui-panel ui-checks" data-ui="checklist" data-ui-still>

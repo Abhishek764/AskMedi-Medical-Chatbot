@@ -15,9 +15,6 @@ warmApi()
 type Loader = () => Promise<ComponentType<Record<string, unknown>>>
 
 const loaders: Record<string, Loader> = {
-  // ThreeUI's shader on raw WebGL (see EmeraldHorizon.tsx): the package's version ships all of three.js
-  'emerald-horizon': () =>
-    import('./EmeraldHorizon').then((m) => m.EmeraldHorizon as ComponentType<Record<string, unknown>>),
   'stream-convergence': () =>
     import('@designcodeio/threeui/components/StreamConvergenceBackground').then(
       (m) => m.StreamConvergenceBackground as ComponentType<Record<string, unknown>>,

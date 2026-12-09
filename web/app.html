@@ -14,7 +14,7 @@
           if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         } catch (e) {}
         document.documentElement.dataset.theme = t
-        if (t === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0f1513')
+        if (t === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#161616')
       })()
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
