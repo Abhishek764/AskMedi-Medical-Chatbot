@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/client.dart' show apiBase;
+import '../update/app_update.dart' show appVersion;
 import '../auth/session.dart';
 import '../theme/tokens.dart';
 import '../ui/backdrop.dart';
@@ -45,7 +46,11 @@ class SettingsPage extends StatelessWidget {
                 _Fact(label: 'Email', value: user?.email ?? ''),
                 _Fact(label: 'Email verified', value: (user?.emailVerified ?? false) ? 'Yes' : 'Not yet'),
                 const SizedBox(height: 8),
-                SecondaryButton(label: 'Sign out', icon: Icons.logout_rounded, onTap: () => _signOut(context)),
+                SecondaryButton(
+                  label: 'Sign out',
+                  icon: Icons.logout_rounded,
+                  onTap: () => _signOut(context),
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -85,7 +90,7 @@ class SettingsPage extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              'Server: $apiBase',
+              'AskMedi $appVersion · Server: $apiBase',
               textAlign: TextAlign.center,
               style: text.labelSmall,
             ),

@@ -6,6 +6,8 @@ import '../theme/tokens.dart';
 import '../ui/backdrop.dart';
 import '../ui/glass.dart';
 import '../ui/mark.dart';
+import '../update/app_update.dart';
+import '../update/update_notice.dart';
 import '../widgets/composer.dart';
 import '../widgets/turn_view.dart';
 import 'history_page.dart';
@@ -13,9 +15,10 @@ import 'transitions.dart';
 
 /// Home: the open conversation, under a floating top bar and above a floating composer.
 class ChatPage extends StatefulWidget {
-  const ChatPage({super.key, required this.session, required this.chat});
+  const ChatPage({super.key, required this.session, required this.chat, this.updates});
   final Session session;
   final ChatController chat;
+  final UpdateChecker? updates;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -106,6 +109,18 @@ class _ChatPageState extends State<ChatPage> {
                     onNew: chat.isEmpty ? null : _newChat,
                   ),
                 ),
+                if (widget.updates case final updates?)
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    top: pad.top + 72,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: UpdateNotice(updates: updates),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   left: 12,
                   right: 12,

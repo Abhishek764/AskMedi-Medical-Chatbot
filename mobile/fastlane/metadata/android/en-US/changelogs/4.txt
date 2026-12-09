@@ -1,0 +1,3 @@
+A new light look that matches the website, in the Funnel typeface. The first screen greets you with example questions and a bigger box to type in.
+Runs smoother on older and low-memory phones: no blur effects and no animated background.
+The app now tells you when a newer version is out, with a one-tap download.

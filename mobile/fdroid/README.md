@@ -13,5 +13,9 @@ F-Droid builds the app from this repository's source and signs it with its own k
 
 1. Raise `version:` in `mobile/pubspec.yaml` (for example `1.0.1+2`) and add `fastlane/metadata/android/en-US/changelogs/2.txt`.
 2. Commit, then tag and push: `git tag mobile-v1.0.1 && git push origin mobile-v1.0.1`.
+3. Build the signed APKs (`flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols`, then the same without `--split-per-abi`) and attach them to a GitHub release on that tag as `askmedi-<version>.apk` and `askmedi-<version>-<abi>.apk`.
+4. Point the website at it, then push: `web/public/android/latest.json` (version, build, notes, APK links; installed apps read this and show "update ready") and the `/download/android` redirect in `web/vercel.json` (the landing page's download button).
 
 F-Droid's update checker reads tags matching `mobile-v*` and builds the new version on its own.
+
+The recipe builds with `--dart-define=UPDATE_FEED=` (empty), which turns off the app's own "update ready" notice: F-Droid installs are signed with F-Droid's key, so they must be updated by F-Droid, not by the APKs on GitHub.

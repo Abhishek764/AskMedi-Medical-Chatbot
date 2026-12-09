@@ -68,6 +68,20 @@ android {
     }
 }
 
+// GitHub releases (signed here with key.properties) give every APK of a version, universal and
+// per-CPU alike, one versionCode: 10000 + build * 10. It is above every earlier code (the
+// universal 1.0.2 was 3, its per-CPU APKs 1003, 2003 and 4003), so any APK installs over any
+// older one whichever the phone had. F-Droid builds have no key file and keep Flutter's
+// 1000/2000/4000 numbering, which their recipe expects. Runs after Flutter's own onVariants.
+if (hasReleaseKey) {
+    val sharedVersionCode = 10000 + flutter.versionCode * 10
+    androidComponents {
+        onVariants { variant ->
+            variant.outputs.forEach { it.versionCode.set(sharedVersionCode) }
+        }
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

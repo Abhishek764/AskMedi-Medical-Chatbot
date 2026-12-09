@@ -5,6 +5,7 @@ import 'api/client.dart';
 import 'app.dart';
 import 'auth/session.dart';
 import 'chat/chat_controller.dart';
+import 'update/app_update.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,5 +24,6 @@ void main() {
 
   final api = ApiClient();
   final session = Session(api)..boot();
-  runApp(AskMediApp(session: session, chat: ChatController(api)));
+  final updates = UpdateChecker()..check();
+  runApp(AskMediApp(session: session, chat: ChatController(api), updates: updates));
 }

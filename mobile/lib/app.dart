@@ -8,12 +8,16 @@ import 'pages/consent_page.dart';
 import 'theme/theme.dart';
 import 'ui/backdrop.dart';
 import 'ui/mark.dart';
+import 'update/app_update.dart';
 
 class AskMediApp extends StatelessWidget {
-  const AskMediApp({super.key, required this.session, required this.chat});
+  const AskMediApp({super.key, required this.session, required this.chat, this.updates});
 
   final Session session;
   final ChatController chat;
+
+  /// Offers a newer release on the chat screen. Null in tests and F-Droid builds.
+  final UpdateChecker? updates;
 
   @override
   Widget build(BuildContext context) {
@@ -28,9 +32,10 @@ class AskMediApp extends StatelessWidget {
             SessionState.booting => const _Boot(),
             SessionState.unreachable => _Waking(onRetry: session.boot),
             SessionState.signedOut => AuthPage(session: session),
-            SessionState.signedIn when session.user?.consentRequired ?? false =>
-              ConsentPage(session: session),
-            SessionState.signedIn => ChatPage(session: session, chat: chat),
+            SessionState.signedIn when session.user?.consentRequired ?? false => ConsentPage(
+              session: session,
+            ),
+            SessionState.signedIn => ChatPage(session: session, chat: chat, updates: updates),
           };
           // Cross-fade between signed-out and signed-in so the switch never jumps.
           return AnimatedSwitcher(
