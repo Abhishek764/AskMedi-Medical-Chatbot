@@ -4,6 +4,13 @@
   "installCommand": "npm ci --no-audit --no-fund",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/download/android",
+      "destination": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.3/askmedi-1.0.3.apk",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/v1/:path*",
