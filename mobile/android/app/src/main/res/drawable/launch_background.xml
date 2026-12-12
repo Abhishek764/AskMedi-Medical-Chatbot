@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch screen: the cobalt night, so opening the app never flashes white. -->
+<!-- Launch screen before Android 12: the app's grey ground with the green mark, so opening the
+     app never flashes a colour the app does not use. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/askmedi_night" />
+    <item android:drawable="@color/askmedi_ground" />
+    <item
+        android:width="240dp"
+        android:height="240dp"
+        android:drawable="@drawable/launch_mark"
+        android:gravity="center" />
 </layer-list>
