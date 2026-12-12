@@ -32,6 +32,7 @@ from app.core.config import get_settings
 from app.core.container import Container
 from app.db.models import Document
 from app.rag.pipeline import UserContext
+from app.rag.types import Turn
 
 ROOT = Path(__file__).resolve().parents[2] / "evals"
 V0 = ROOT / "golden" / "v0.jsonl"
@@ -121,7 +122,7 @@ def _load(path: Path) -> list[dict[str, object]]:
     ]
 
 
-async def _ask(container: Container, question: str, history: list[str]) -> dict[str, object]:
+async def _ask(container: Container, question: str, history: list[Turn]) -> dict[str, object]:
     t0 = time.perf_counter()
     cited: list[str] = []
     record = None

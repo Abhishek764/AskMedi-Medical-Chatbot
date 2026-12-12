@@ -154,8 +154,8 @@ class PolicyLibrary:
         for p in passages:
             par = parents.get(p.parent_id)  # type: ignore[attr-defined]
             p.parent_text = str(par["text"]) if par else p.text.split("\n", 1)[-1]  # type: ignore[attr-defined]
-        draft = await self.generator.generate(question, passages, role="public")  # type: ignore[arg-type]
-        checked = verify(draft, passages, role="public", medical=False)  # type: ignore[arg-type]
+        draft = await self.generator.generate(question, passages, role="public", history=[])  # type: ignore[arg-type]
+        checked = verify(draft, passages, role="public", medical=False, asked=[question])  # type: ignore[arg-type]
         if not checked.ok:
             return PolicyAnswer([], [], True, NO_ANSWER)
         used: dict[int, int] = {}

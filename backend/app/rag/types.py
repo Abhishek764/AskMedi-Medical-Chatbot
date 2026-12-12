@@ -61,3 +61,15 @@ class Retrieved:
     score: float  # fused or rerank score
     payload: dict[str, object]
     parent_text: str = ""
+
+
+@dataclass(frozen=True)
+class Turn:
+    """One side of an earlier exchange, as the pipeline sees it: redacted, plain text.
+
+    A user turn is what the person asked. An assistant turn is the verified answer text only
+    (no citation markers, no refusals), so it is safe to show the model but never a fact source.
+    """
+
+    role: Literal["user", "assistant"]
+    text: str

@@ -9,7 +9,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from app.rag.bm25 import STOPWORDS, tokenize
+from app.rag.bm25 import tokenize
+from app.rag.rerank import GENERIC
+from app.rag.types import Turn
 
 ABBREVIATIONS: dict[str, str] = {
     "htn": "hypertension",
@@ -84,6 +86,26 @@ _PRONOUNS = re.compile(
 )
 _FOLLOWUP = re.compile(r"^(and|also|what about|how about|so|then)\b")
 
+# "Tell me more", "explain simpler", "what about for kids?": requests about the previous answer
+# that name no topic of their own. They only count as follow-ups when no other specific term is
+# left in the question (so "explain how insulin works" is a new question, not a follow-up).
+_META = re.compile(
+    r"^(?:(?:please|ok|okay|so|and|can you|could you|would you|will you)\s+)*"
+    r"(?:tell me more|more (?:details?|info\w*|about)|explain|elaborate|simpl\w+|go on|continue|"
+    r"why|how so|what do(?:es)? (?:that|this|it|you) mean|say (?:that )?again)\b"
+    r"|\b(?:simpler|simply|in (?:simple|plain|easy|layman\S*) (?:words|terms|english|language)"
+    r"|(?:for|in|with|during|about) (?:the )?(?:kids?|child(?:ren)?|babies|baby|infants?|toddlers?"
+    r"|pregnan\w+|elderly|older (?:adults|people)|women|men|seniors?))\b"
+)
+_META_WORDS = frozenset(
+    tokenize(
+        """tell more explain elaborate simpler simple simply plain easy words terms english language
+        layman kids kid child children babies baby infant infants toddler toddlers pregnancy
+        pregnant elderly older adults people women men senior seniors please detail details
+        again continue mean means ok okay thanks"""
+    )
+)
+
 INTENTS: list[tuple[str, re.Pattern[str]]] = [
     (
         "evidence",
@@ -121,18 +143,47 @@ class QueryPlan:
     preferred_doc_types: tuple[str, ...] = field(default_factory=tuple)
 
 
-def rewrite_standalone(question: str, history: list[str]) -> str:
+def _is_followup(question: str) -> bool:
+    """A short question that leans on the previous turn: a pronoun, "and/what about", or a
+    request to explain, simplify, expand or adapt the last answer."""
+    lower = question.strip().lower()
+    if len(question.split()) > 10:
+        return False
+    if _PRONOUNS.search(lower) or _FOLLOWUP.search(lower):
+        return True
+    if not _META.search(lower):
+        return False
+    specific = [t for t in tokenize(lower) if t not in GENERIC and t not in _META_WORDS]
+    return not specific
+
+
+def _topic(history: list[Turn]) -> str:
+    """What the conversation has been about: the specific terms of the last stand-alone
+    question, widened by each follow-up after it, plus the latest aspect asked about
+    (symptoms, treatment, ...). Walking the user turns keeps the subject through chains such
+    as "What is dengue?" -> "tell me more about symptoms" -> "what about for kids?"."""
+    subject: list[str] = []
+    aspect: list[str] = []
+    for turn in history:
+        if turn.role != "user":
+            continue
+        terms = [t for t in tokenize(turn.text) if t not in _META_WORDS]
+        specific = [t for t in terms if t not in GENERIC]
+        generic = [t for t in terms if t in GENERIC]
+        if _is_followup(turn.text):
+            subject = [*subject, *specific]
+            aspect = generic or aspect
+        else:
+            subject, aspect = specific, generic
+    return " ".join(dict.fromkeys([*subject, *aspect]))
+
+
+def rewrite_standalone(question: str, history: list[Turn]) -> str:
     """Heuristic rewrite for short follow-ups; an LLM rewrite can replace it later."""
     q = question.strip()
-    if not history:
+    if not history or not _is_followup(q):
         return q
-    lower = q.lower()
-    is_followup = len(q.split()) <= 10 and (_PRONOUNS.search(lower) or _FOLLOWUP.search(lower))
-    if not is_followup:
-        return q
-    prev = history[-1]
-    terms = [t for t in tokenize(prev) if t not in STOPWORDS]
-    topic = " ".join(dict.fromkeys(terms))
+    topic = _topic(history)
     return f"{q} (about: {topic})" if topic else q
 
 
@@ -159,7 +210,7 @@ def detect_intent(text: str) -> str:
     return "general"
 
 
-def plan_query(question: str, history: list[str] | None = None) -> QueryPlan:
+def plan_query(question: str, history: list[Turn] | None = None) -> QueryPlan:
     standalone = rewrite_standalone(question, history or [])
     normalised = normalise_query(standalone)
     intent = detect_intent(normalised)

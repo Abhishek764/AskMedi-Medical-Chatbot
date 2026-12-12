@@ -29,6 +29,7 @@ from app.rag.gate import AnswerGate, Busy
 from app.rag.generate import Generator
 from app.rag.query import plan_query
 from app.rag.retriever import HybridRetriever
+from app.rag.types import Turn
 from app.rag.verify import verify
 from app.triage.compose import MedicineCheck, StepResult, detect, start
 from app.triage.engine import TriageState
@@ -108,7 +109,7 @@ class AnswerPipeline:
         self.corpus_tag = corpus_tag
 
     async def answer_stream(
-        self, question: str, history: list[str], ctx: UserContext
+        self, question: str, history: list[Turn], ctx: UserContext
     ) -> AsyncIterator[Event]:
         """Run one turn, traced (Logfire / LangSmith) when tracing is configured."""
         tr = tracing.start_answer(
@@ -143,7 +144,7 @@ class AnswerPipeline:
     async def _answer_stream(
         self,
         question: str,
-        history: list[str],
+        history: list[Turn],
         ctx: UserContext,
         tr: tracing.AnswerTrace,
         held: AsyncExitStack,
@@ -289,7 +290,9 @@ class AnswerPipeline:
 
         yield Event("status", {"stage": "checking sources"})
         with timed("generate"), tr.step("generate", passages=len(result.passages)) as st:
-            draft = await self.generator.generate(plan.standalone, result.passages, role=ctx.role)
+            draft = await self.generator.generate(
+                plan.standalone, result.passages, role=ctx.role, history=history
+            )
             st.set(
                 model=draft.model,
                 sentences=len(draft.sentences),
@@ -300,7 +303,11 @@ class AnswerPipeline:
             )
         with timed("verify"), tr.step("verify") as st:
             checked = verify(
-                draft, result.passages, role=ctx.role, threshold=self.groundedness_threshold
+                draft,
+                result.passages,
+                role=ctx.role,
+                threshold=self.groundedness_threshold,
+                asked=[decision.redacted_text, *(t.text for t in history if t.role == "user")],
             )
             st.set(ok=checked.ok, reason=checked.reason, dropped=checked.dropped)
         if not checked.ok:

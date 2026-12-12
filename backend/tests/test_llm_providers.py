@@ -110,11 +110,11 @@ async def test_all_models_down_falls_back_to_extractive():
     class Broken:
         name = "broken"
 
-        async def generate(self, question, passages, *, role):
+        async def generate(self, question, passages, *, role, history):
             return Draft([], "broken", insufficient=True, notes=["llm_error"])
 
     draft = await ResilientGenerator(Broken(), ExtractiveGenerator()).generate(
-        "dengue fever", [passage], role="public"
+        "dengue fever", [passage], role="public", history=[]
     )
     assert draft.sentences and "fell_back_to_extractive" in draft.notes
 
@@ -123,11 +123,11 @@ async def test_genuine_no_answer_is_not_overridden():
     class Honest:
         name = "honest"
 
-        async def generate(self, question, passages, *, role):
+        async def generate(self, question, passages, *, role, history):
             return Draft([], "honest", insufficient=True)
 
     draft = await ResilientGenerator(Honest(), ExtractiveGenerator()).generate(
-        "x", [], role="public"
+        "x", [], role="public", history=[]
     )
     assert draft.insufficient and draft.model == "honest"
 
