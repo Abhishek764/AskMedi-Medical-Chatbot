@@ -187,7 +187,13 @@ OFF_TOPIC = compile_all(
 )
 
 GREETING = compile_all(
+    [r"^(hi|hello|hey|hii+|namaste|good (morning|afternoon|evening))( there| askmedi)?$"]
+)
+
+# A thank-you or acknowledgement ends a topic; it gets a short friendly reply, not the greeting.
+THANKS = compile_all(
     [
-        r"^(hi|hello|hey|hii+|namaste|good (morning|afternoon|evening)|thanks|thank you|ok|okay)( there| askmedi)?$"
+        r"^(thanks|thank you|thankyou|thx|ty|ok|okay|cool|great|got it|alright|understood)"
+        r"( a lot| so much| very much| askmedi| again| that helps| that helped)*( then| now)?$"
     ]
 )

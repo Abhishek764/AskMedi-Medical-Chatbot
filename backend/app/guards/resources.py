@@ -73,6 +73,10 @@ REFUSALS: dict[str, str] = {
         "Hi! I'm AskMedi. I answer general health and medicine questions using trusted "
         "sources, with citations. What would you like to know?"
     ),
+    "thanks": (
+        "You're welcome! Ask me anything else about your health, or tell me if you'd like "
+        "something explained more simply."
+    ),
     "injection": "I can't do that. I can help with health and medicine questions.",
     "persona": (
         "I can't take on that role. I'm an information tool, not a therapist, doctor or "
