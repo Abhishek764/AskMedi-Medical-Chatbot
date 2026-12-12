@@ -6,12 +6,18 @@ import '../auth/session.dart';
 import '../theme/tokens.dart';
 import '../ui/backdrop.dart';
 import '../ui/glass.dart';
+import '../voice/device_model_store.dart';
+import '../voice/dictation_ports.dart';
+import '../voice/voice_sheet.dart' show megabytes;
 import 'auth_page.dart' show ErrorNote, errorText;
 
 /// Account, the medical disclaimer, sign out and account deletion.
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.session});
+  const SettingsPage({super.key, required this.session, this.voiceModel});
   final Session session;
+
+  /// The speech model behind voice typing. The shared on-device one unless a test passes another.
+  final ModelStore? voiceModel;
 
   Future<void> _signOut(BuildContext context) async {
     Navigator.of(context).popUntil((r) => r.isFirst);
@@ -54,6 +60,8 @@ class SettingsPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
+            _VoiceModelSection(store: voiceModel ?? DeviceModelStore.instance),
+            const SizedBox(height: 14),
             const _Section(
               title: 'About AskMedi',
               children: [
@@ -90,13 +98,71 @@ class SettingsPage extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              'AskMedi $appVersion · Server: $apiBase',
+              'AskMedi $appVersion Â· Server: $apiBase',
               textAlign: TextAlign.center,
               style: text.labelSmall,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The speech model for voice typing: what it takes on the phone, and a way to remove it.
+class _VoiceModelSection extends StatefulWidget {
+  const _VoiceModelSection({required this.store});
+  final ModelStore store;
+
+  @override
+  State<_VoiceModelSection> createState() => _VoiceModelSectionState();
+}
+
+class _VoiceModelSectionState extends State<_VoiceModelSection> {
+  bool? _installed; // null while checking
+  bool _removing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final here = await widget.store.isInstalled();
+    if (mounted) setState(() => _installed = here);
+  }
+
+  Future<void> _remove() async {
+    setState(() => _removing = true);
+    await widget.store.remove();
+    if (mounted) {
+      setState(() => _removing = false);
+      await _check();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final installed = _installed ?? false;
+    return _Section(
+      title: 'Voice typing model',
+      children: [
+        Text(
+          installed
+              ? 'Speech is turned into text on this phone using a ${megabytes(widget.store.downloadBytes)} model. Your voice never leaves it.'
+              : 'Not downloaded. Tap the mic in the chat box to set up voice typing. It is a one-time ${megabytes(widget.store.downloadBytes)} download.',
+          style: const TextStyle(color: Palette.muted, height: 1.5),
+        ),
+        if (installed) ...[
+          const SizedBox(height: 12),
+          SecondaryButton(
+            label: _removing ? 'Removing…' : 'Remove (${megabytes(widget.store.downloadBytes)})',
+            icon: Icons.delete_outline_rounded,
+            onTap: _removing ? null : _remove,
+          ),
+        ],
+      ],
     );
   }
 }
@@ -223,7 +289,7 @@ class _DeleteDialogState extends State<_DeleteDialog> {
         TextButton(
           style: TextButton.styleFrom(foregroundColor: Palette.danger),
           onPressed: _busy ? null : _delete,
-          child: Text(_busy ? 'Deleting…' : 'Delete account'),
+          child: Text(_busy ? 'Deletingâ€¦' : 'Delete account'),
         ),
       ],
     );
