@@ -15,11 +15,16 @@ dependencies:
   http: ^1.6.0                     # REST calls and the streamed (SSE) answers
   flutter_secure_storage: ^11.2.0  # refresh token in the Android Keystore / iOS Keychain
   url_launcher: ^6.3.3             # open sources and dial helplines
+  record: ^7.2.0                   # microphone capture for voice typing
+  whisper_edge: ^0.2.0             # whisper.cpp on the phone, built from source (F-Droid safe)
+  path_provider: ^2.1.5            # where the speech model is stored
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
 
 flutter:
   uses-material-design: true

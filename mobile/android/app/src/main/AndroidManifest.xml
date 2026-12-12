@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The app talks to the AskMedi API. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Voice typing. The audio is turned into text on the phone and never uploaded. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
     <application
         android:label="AskMedi"
