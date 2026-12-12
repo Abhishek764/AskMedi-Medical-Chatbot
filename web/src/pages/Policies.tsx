@@ -60,6 +60,10 @@ export default function Policies() {
             Compare what insurance policies exclude, clause by clause, with the page for every finding. Demo
             documents: the three FEMA Standard Flood Insurance Policy forms from the Code of Federal Regulations.
           </p>
+          <p className="mt-2 max-w-3xl text-sm text-muted">
+            Voice typing in the chat box is transcribed on your device. The audio is never uploaded or stored, and the
+            speech model is downloaded once from Hugging Face.
+          </p>
         </section>
 
         <section className="panel rounded-2xl p-5">

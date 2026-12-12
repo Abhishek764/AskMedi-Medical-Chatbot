@@ -1,15 +1,27 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { ApiError } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { ErrorText, Field, PageHeader } from '../components/Layout'
+import { megabytes } from '../voice/model'
+import { cachedBytes, removeModel } from '../voice/modelCache'
 
 export default function Settings() {
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+
+  // null while the cache is being read
+  const [modelBytes, setModelBytes] = useState<number | null>(null)
+  useEffect(() => {
+    void cachedBytes().then(setModelBytes, () => setModelBytes(0))
+  }, [])
+  const removeVoiceModel = async () => {
+    await removeModel()
+    setModelBytes(0)
+  }
 
   const download = async () => {
     const data = await api.exportData()
@@ -55,6 +67,21 @@ export default function Settings() {
           <button onClick={download} className="btn btn-ghost mt-4 text-sm">
             Download my data (JSON)
           </button>
+        </section>
+
+        <section className="panel rounded-2xl p-6">
+          <h2 className="font-semibold">Voice typing model</h2>
+          <p className="mt-1 text-sm text-muted">
+            Speech is turned into text on this device with a model kept in your browser. Nothing you say is uploaded.
+          </p>
+          <div className="mt-4 flex items-center justify-between gap-3 text-sm">
+            <span className="text-muted">
+              {modelBytes === null ? 'Checking…' : modelBytes > 0 ? `Downloaded, ${megabytes(modelBytes)} MB` : 'Not downloaded'}
+            </span>
+            <button onClick={removeVoiceModel} disabled={!modelBytes} className="btn btn-ghost text-sm">
+              Remove
+            </button>
+          </div>
         </section>
 
         <section className="panel rounded-2xl border-danger/30 p-6">
