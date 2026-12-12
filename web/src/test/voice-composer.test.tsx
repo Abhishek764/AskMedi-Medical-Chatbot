@@ -21,7 +21,7 @@ const hook = {
   stop: vi.fn(),
   cancel: vi.fn(),
   dismiss: vi.fn(),
-  onText: (text: string) => void text,
+  onText: ((text: string) => void text) as (text: string) => void,
 }
 vi.mock('../voice/useDictation', () => ({
   useDictation: (onText: (t: string) => void) => {

@@ -48,7 +48,9 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
   const msg = e.data
   if (msg.type === 'load') {
     try {
-      post({ type: 'ready', device: (await load(msg.device)).device })
+      const { device } = await load(msg.device)
+      console.info(`[voice] model ready on ${device}`)
+      post({ type: 'ready', device })
     } catch (err) {
       post({ type: 'loadError', message: String(err) })
     }
