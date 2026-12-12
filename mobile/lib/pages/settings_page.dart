@@ -98,7 +98,7 @@ class SettingsPage extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              'AskMedi $appVersion Â· Server: $apiBase',
+              'AskMedi $appVersion · Server: $apiBase',
               textAlign: TextAlign.center,
               style: text.labelSmall,
             ),
@@ -289,7 +289,7 @@ class _DeleteDialogState extends State<_DeleteDialog> {
         TextButton(
           style: TextButton.styleFrom(foregroundColor: Palette.danger),
           onPressed: _busy ? null : _delete,
-          child: Text(_busy ? 'Deletingâ€¦' : 'Delete account'),
+          child: Text(_busy ? 'Deleting…' : 'Delete account'),
         ),
       ],
     );
