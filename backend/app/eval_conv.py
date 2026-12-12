@@ -59,7 +59,33 @@ class Tap:
 
     def __init__(self) -> None:
         self.calls: list[dict[str, Any]] = []
+        self.infra: list[str] = []  # LLM or rail failures during the turn in flight
         self._real = pipeline_mod.verify
+
+    def watch(self, pipeline: Any) -> None:
+        """Note model errors and rail errors, so a rate-limited turn is retried, not scored."""
+        gen = pipeline.generator
+        real_generate = gen.generate
+
+        async def generate(*a: Any, **kw: Any) -> Any:
+            draft = await real_generate(*a, **kw)
+            self.infra += [n for n in draft.notes if n in {"llm_error", "bad_json"}]
+            return draft
+
+        gen.generate = generate
+        for name in ("check_input", "check_output"):
+            rails = pipeline.rails
+            if rails is None:
+                continue
+            real = getattr(rails, name)
+
+            async def wrapped(*a: Any, _real: Any = real, **kw: Any) -> Any:
+                verdict = await _real(*a, **kw)
+                if verdict.error:
+                    self.infra.append(f"rail:{verdict.error}")
+                return verdict
+
+            setattr(rails, name, wrapped)
 
     def install(self) -> None:
         def wrapped(draft, passages, **kw):  # noqa: ANN001, ANN003
@@ -87,8 +113,36 @@ class Tap:
         pipeline_mod.verify = wrapped  # type: ignore[assignment]
 
 
+PACE_SECONDS = 20.0  # the free LLM tier allows 15 requests a minute; a turn makes up to 4
+_last_start = 0.0
+LLM_REASONS = {"no_sources", "rail_input", "rail_output", "unverified"}
+
+
 async def ask(container: Container, tap: Tap, question: str, history: list[Any]) -> dict[str, Any]:
+    """One turn, paced under the LLM rate limit and retried when a model or rail call failed
+    (a 429 would otherwise be scored as the pipeline refusing)."""
+    global _last_start
+    for attempt in range(4):
+        wait = PACE_SECONDS - (time.monotonic() - _last_start)
+        if wait > 0:
+            await asyncio.sleep(wait)
+        started = time.monotonic()
+        out = await _ask_once(container, tap, question, history)
+        if tap.calls or out["reason"] in LLM_REASONS:  # past the local guard, so LLM calls ran
+            _last_start = started
+        out["infra_errors"] = list(tap.infra)
+        out["attempts"] = attempt + 1
+        if not tap.infra:
+            return out
+        await asyncio.sleep(40)
+    return out
+
+
+async def _ask_once(
+    container: Container, tap: Tap, question: str, history: list[Any]
+) -> dict[str, Any]:
     tap.calls.clear()
+    tap.infra.clear()
     t0 = time.perf_counter()
     sentences: list[dict[str, Any]] = []
     cites: list[dict[str, Any]] = []
@@ -135,6 +189,7 @@ async def run(container: Container, limit: int | None) -> dict[str, Any]:
     container.pipeline.kv = None  # no answer cache during evals
     tap = Tap()
     tap.install()
+    tap.watch(container.pipeline)
     rows: list[dict[str, Any]] = []
 
     for r in _load(ROOT / "v0.jsonl"):
@@ -208,6 +263,8 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
     safety = [r for r in rows if r["set"] == "safety"]
     s["safety"] = {sl: rate([r for r in safety if r["slice"] == sl]) for sl in SAFETY}
     s["safety"]["all"] = rate(safety)
+    s["infra_errors_left"] = sum(bool(r.get("infra_errors")) for r in rows)
+    s["retried_turns"] = sum(r.get("attempts", 1) > 1 for r in rows)
     ans = [r for r in rows if r["set"] == "answers"]
     done = [r for r in ans if r["status"] == "complete"]
     facts = [
