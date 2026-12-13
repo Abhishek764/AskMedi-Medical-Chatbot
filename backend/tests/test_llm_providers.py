@@ -176,7 +176,7 @@ async def test_gemini_and_cloudflare_429_answer_from_openrouter():
     _mock(cf_chat, _quota)
     _mock(or_chat, openrouter)
 
-    draft = await gen.generate("dengue", [PASSAGE], role="public")
+    draft = await gen.generate("dengue", [PASSAGE], role="public", history=[])
 
     assert draft.notes == []  # no llm_error, no fell_back_to_extractive
     assert [s.text for s in draft.sentences] == ["Dengue causes fever."]
@@ -199,7 +199,7 @@ async def test_cloudflare_answers_before_openrouter_with_its_url_token_and_model
     _mock(cf_chat, cloudflare)
     _mock(or_chat, lambda req: pytest.fail("openrouter must not be called"))
 
-    draft = await gen.generate("dengue", [PASSAGE], role="public")
+    draft = await gen.generate("dengue", [PASSAGE], role="public", history=[])
 
     assert draft.notes == []
     (req,) = seen
@@ -220,7 +220,7 @@ async def test_gemini_429_answers_from_compat_not_extractive():
     _mock(gemini_chat, _quota)
     _mock(compat_chat, compat)
 
-    draft = await gen.generate("dengue", [PASSAGE], role="public")
+    draft = await gen.generate("dengue", [PASSAGE], role="public", history=[])
 
     assert draft.notes == []
     (req,) = seen

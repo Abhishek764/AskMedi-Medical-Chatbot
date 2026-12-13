@@ -304,7 +304,7 @@ async def test_a_models_abstain_is_final_not_skipped():
     gen = LLMGenerator(
         FallbackChat(_FakeChat('{"sentences": []}', name="a"), _FakeChat(GOOD_JSON, name="b"))
     )
-    d = await gen.generate("how is dengue spread", [DENGUE], role="public")
+    d = await gen.generate("how is dengue spread", [DENGUE], role="public", history=[])
     assert d.insufficient and d.model == "a" and d.notes == []
 
 
@@ -316,7 +316,7 @@ async def test_chain_moves_on_from_corrupt_json_to_next_model():
         }
     )
     gen = LLMGenerator(FallbackChat(_FakeChat(CORRUPT, name="cf"), _FakeChat(good, name="or")))
-    d = await gen.generate("how is dengue spread", [DENGUE], role="public")
+    d = await gen.generate("how is dengue spread", [DENGUE], role="public", history=[])
     assert not d.notes and d.model == "or" and d.sentences[0].refs == ["c1"]
 
 
@@ -357,7 +357,7 @@ async def test_moving_to_the_next_model_logs_a_warning_without_content(caplog):
         )
     )
     with caplog.at_level("WARNING", logger="askmedi.llm"):
-        d = await gen.generate("my private question", [DENGUE], role="public")
+        d = await gen.generate("my private question", [DENGUE], role="public", history=[])
     assert d.model == "ok"
     text = caplog.text
     assert "down" in text and "garbled" in text and "private" not in text
