@@ -10,7 +10,8 @@ whole backend runs with no API keys:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Literal
 
@@ -32,6 +33,8 @@ class Fallback:
     model: str
     judge_model: str  # model for the NeMo rails judge
     json_mode: bool = True  # False: the endpoint garbles replies under response_format
+    # Merged into every request body (answers and judge), e.g. to switch reasoning off.
+    extra_body: Mapping[str, object] = field(default_factory=dict)
 
 
 CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
@@ -125,6 +128,8 @@ class Settings(BaseSettings):
     cloudflare_model: str = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     openrouter_api_key: str | None = None
     openrouter_model: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
+    # rails judge model: a small non-reasoning one, since the answer model is too slow to judge
+    openrouter_guardrails_model: str = "nvidia/nemotron-3.5-lightning:free"
     compat_base_url: str | None = None
     compat_api_key: str | None = None
     compat_model: str | None = None
@@ -183,7 +188,9 @@ class Settings(BaseSettings):
                     OPENROUTER_URL,
                     self.openrouter_api_key,
                     self.openrouter_model,
-                    self.openrouter_model,
+                    self.openrouter_guardrails_model,
+                    # Free nvidia models reason by default and time out the rails judge.
+                    extra_body={"reasoning": {"enabled": False}},
                 )
             )
         if self.compat_base_url and self.compat_api_key and self.compat_model:

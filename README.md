@@ -142,6 +142,8 @@ Standard Flood Insurance Policy forms (44 CFR Part 61), parsed with their printe
   API](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/)), then
   OpenRouter (`OPENROUTER_API_KEY`; [quickstart](https://openrouter.ai/docs/quickstart)), then one
   generic endpoint (`COMPAT_BASE_URL`, `COMPAT_API_KEY`, `COMPAT_MODEL`, e.g. Groq or Cerebras).
+  OpenRouter requests turn reasoning off, and its rails judge is a small fast model
+  (`OPENROUTER_GUARDRAILS_MODEL`).
   Each is used only when fully set, so a free-tier Gemini cap does not drop answers to extractive
   or switch the rails off unnoticed. If every judge fails the rail still fails open by default and
   logs a warning; set `GUARDRAILS_FAIL_CLOSED=true` to refuse instead.

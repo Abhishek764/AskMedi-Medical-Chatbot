@@ -71,7 +71,13 @@ def _judges(settings: Settings) -> list[Any]:
         )
     for f in settings.fallbacks:
         judges.append(
-            ChatOpenAI(model=f.judge_model, base_url=f.base_url, api_key=f.api_key, **common)
+            ChatOpenAI(
+                model=f.judge_model,
+                base_url=f.base_url,
+                api_key=f.api_key,
+                extra_body=dict(f.extra_body) or None,
+                **common,
+            )
         )
     return judges
 

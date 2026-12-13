@@ -226,16 +226,29 @@ def test_judge_chain_is_gemini_cloudflare_openrouter_compat(settings):
     assert first.model_name == "gem-judge"
     assert cf.model_name == full.cloudflare_model
     assert str(cf.openai_api_base) == "https://api.cloudflare.com/client/v4/accounts/acct/ai/v1"
-    assert orr.model_name == full.openrouter_model
+    assert orr.model_name == full.openrouter_guardrails_model
     assert str(orr.openai_api_base) == "https://openrouter.ai/api/v1"
     assert compat.model_name == "judge-m"
     assert str(compat.openai_api_base) == "https://compat.example/v1"
     judge = _judge_llm(full)
     assert [j.model_name for j in judge.fallbacks] == [
         full.cloudflare_model,
-        full.openrouter_model,
+        full.openrouter_guardrails_model,
         "judge-m",
     ]
+
+
+def test_openrouter_judge_is_lightning_with_reasoning_off(settings):
+    pytest.importorskip("langchain_openai")
+    from app.guards.nemo import _judges
+
+    s = settings.model_copy(update={"gemini_api_key": "g", **FALLBACKS})
+    first, cf, orr, compat = _judges(s)
+    assert orr.model_name == "nvidia/nemotron-3.5-lightning:free"
+    assert orr.extra_body == {"reasoning": {"enabled": False}}
+    assert cf.extra_body is None and compat.extra_body is None
+    s = s.model_copy(update={"openrouter_guardrails_model": "other/judge:free"})
+    assert _judges(s)[2].model_name == "other/judge:free"
 
 
 def test_partial_fallback_config_adds_no_judge(settings):

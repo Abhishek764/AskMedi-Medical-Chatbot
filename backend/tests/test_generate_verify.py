@@ -178,6 +178,39 @@ async def test_json_object_on_sends_response_format():
     assert seen["response_format"] == {"type": "json_object"}
 
 
+async def test_request_body_carries_max_tokens():
+    seen, chat = _body_sent()
+    await chat.complete("s", "u")
+    assert seen["max_tokens"] == 1024
+    seen, chat = _body_sent(max_tokens=77)
+    await chat.complete("s", "u")
+    assert seen["max_tokens"] == 77
+
+
+async def test_extra_body_is_merged_into_the_request():
+    seen, chat = _body_sent(extra_body={"reasoning": {"enabled": False}})
+    await chat.complete("s", "u")
+    assert seen["reasoning"] == {"enabled": False}
+
+
+async def test_fallback_chats_send_reasoning_off_only_for_openrouter():
+    from app.core.config import Settings
+    from app.core.container import _fallback_chat
+
+    s = Settings(
+        cloudflare_account_id="a", cloudflare_api_token="t", openrouter_api_key="k", _env_file=None
+    )
+    sent = {}
+    for f in s.fallbacks:
+        seen, chat = _body_sent()
+        real = _fallback_chat(f, 5)
+        chat.extra_body = real.extra_body
+        await chat.complete("s", "u")
+        sent[f.name] = seen
+    assert sent["openrouter"]["reasoning"] == {"enabled": False}
+    assert "reasoning" not in sent["cloudflare"]
+
+
 def test_fallback_table_sets_json_mode_per_vendor():
     from app.core.config import Settings
 
