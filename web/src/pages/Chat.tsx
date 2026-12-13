@@ -25,6 +25,9 @@ import { ThemeToggle } from '../components/ThemeToggle'
 import { gsap, MOTION_OK, useGSAP } from '../lib/motion'
 import { Turn, TurnSkeleton, type TurnModel } from '../components/Turn'
 import { applyEvent, pendingAssistant, turnsFromMessages, userTurn } from '../components/turns'
+import { useDictation } from '../voice/useDictation'
+import { appendDictation } from '../voice/transcript'
+import { MicButton, VoiceBar, VoiceNotice } from '../voice/VoiceBar'
 
 // Short pills under the composer: a label people scan, the full question it asks.
 const EXAMPLES = [
@@ -53,6 +56,14 @@ export default function Chat() {
   // A conversation this page just created and is streaming into: its URL change must not
   // reload it from the server, or the empty server copy would replace the live reply.
   const justCreated = useRef<string | null>(null)
+  // Set when dictation adds text: the box takes focus once it is back on screen.
+  const refocus = useRef(false)
+  const dictation = useDictation((text) => {
+    refocus.current = true
+    setInput((cur) => appendDictation(cur, text, MAX))
+  })
+  const voiceKind = dictation.state.kind
+  const voiceBusy = voiceKind === 'recording' || voiceKind === 'transcribing'
 
   const loadList = useCallback(
     () =>
@@ -91,7 +102,15 @@ export default function Chat() {
     if (!el) return
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`
-  }, [input])
+  }, [input, voiceKind])
+
+  useEffect(() => {
+    const el = box.current
+    if (voiceKind !== 'idle' || !refocus.current || !el) return
+    refocus.current = false
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [voiceKind])
 
   const ask = async (question: string, answer?: { step: number; choices: string[] }) => {
     const q = question.trim()
@@ -163,19 +182,38 @@ export default function Chat() {
         big ? 'shadow-[var(--shadow-lift)]' : 'shadow-[var(--shadow-card)]'
       }`}
     >
-      <textarea
-        ref={box}
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={onKey}
-        rows={big ? 3 : 1}
-        maxLength={MAX}
-        placeholder="Ask a health or medicine question…"
-        aria-label="Your question"
-        className={`block max-h-[200px] w-full resize-none bg-transparent px-4 pt-3.5 text-base text-fg outline-none placeholder:text-faint ${
-          big ? 'min-h-24' : 'min-h-11'
-        }`}
+      <VoiceNotice
+        state={dictation.state}
+        onAgree={dictation.agree}
+        onCancel={dictation.cancel}
+        onDismiss={dictation.dismiss}
       />
+      <p role="status" className="sr-only">
+        {voiceKind === 'recording' ? 'Recording' : voiceKind === 'transcribing' ? 'Turning your voice into text' : ''}
+      </p>
+      {dictation.state.kind === 'recording' || dictation.state.kind === 'transcribing' ? (
+        <VoiceBar
+          state={dictation.state}
+          levels={dictation.levels}
+          tall={big}
+          onStop={dictation.stop}
+          onCancel={dictation.cancel}
+        />
+      ) : (
+        <textarea
+          ref={box}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={onKey}
+          rows={big ? 3 : 1}
+          maxLength={MAX}
+          placeholder="Ask a health or medicine question…"
+          aria-label="Your question"
+          className={`block max-h-[200px] w-full resize-none bg-transparent px-4 pt-3.5 text-base text-fg outline-none placeholder:text-faint ${
+            big ? 'min-h-24' : 'min-h-11'
+          }`}
+        />
+      )}
       <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
           <BadgeCheck className="size-3.5" aria-hidden />
@@ -191,13 +229,16 @@ export default function Chat() {
             <Square className="size-4 fill-current" />
           </button>
         ) : (
-          <button
-            disabled={!input.trim()}
-            aria-label="Send"
-            className="btn btn-primary size-10 shrink-0 rounded-full p-0 disabled:bg-fg/10 disabled:text-faint disabled:opacity-100"
-          >
-            <ArrowUp className="size-5" strokeWidth={2.5} />
-          </button>
+          <div className="flex items-center gap-1">
+            {dictation.supported && !voiceBusy && voiceKind !== 'downloading' ? <MicButton onClick={dictation.tap} /> : null}
+            <button
+              disabled={!input.trim() || voiceBusy}
+              aria-label="Send"
+              className="btn btn-primary size-10 shrink-0 rounded-full p-0 disabled:bg-fg/10 disabled:text-faint disabled:opacity-100"
+            >
+              <ArrowUp className="size-5" strokeWidth={2.5} />
+            </button>
+          </div>
         )}
       </div>
     </div>
