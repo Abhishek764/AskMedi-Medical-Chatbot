@@ -40,6 +40,7 @@ from app.db.models import (
 )
 from app.guards.pii import redact
 from app.guards.resources import REFUSALS
+from app.rag.history import recent_turns
 from app.rag.pipeline import AnswerRecord, UserContext
 from app.triage.engine import TriageState, question_for
 
@@ -170,7 +171,7 @@ async def ask(
     else:
         shown = _answer_labels(triage_state, body.triage.step, body.triage.choices)
 
-    history = [redact(m.content).text for m in conv.messages if m.role == "user" and m.content][-3:]
+    history = recent_turns(conv.messages)
     if not conv.messages:
         conv.title = redact(shown).text[:60]
     user_msg = Message(conversation_id=conv.id, role="user", content=shown)

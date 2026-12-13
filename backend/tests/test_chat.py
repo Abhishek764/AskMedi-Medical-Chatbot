@@ -166,7 +166,7 @@ async def test_hallucinating_generator_is_blocked(indexed, app, client):
     class Liar:
         name = "liar"
 
-        async def generate(self, question, passages, *, role):
+        async def generate(self, question, passages, *, role, history):
             return Draft(
                 [DraftSentence("Dengue is cured by papaya leaf juice in 2 days.", ["c1"])], "liar"
             )

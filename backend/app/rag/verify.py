@@ -3,15 +3,22 @@
 A sentence survives only if it cites passages we actually retrieved, its content words are
 supported by those passages, and every number in it appears in them (numbers are where
 medical hallucinations hurt most). Public users never get dosing or diagnosis sentences.
+
+A `talk` sentence (a warm opener or closer) has no citation, so it is held to the strict rules
+in `rag/talk.py` instead: first or last position only, no digits, no dosing or diagnosis
+wording for any role, nothing but social words and words the person used. Kept talk does not
+raise the kept ratio, dropped talk lowers it, and an answer made only of talk is not an answer.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
 
 from app.rag.bm25 import tokenize
-from app.rag.generate import Draft, ref
+from app.rag.generate import Draft, SentenceKind, ref
+from app.rag.talk import check_talk, vocabulary
 from app.rag.types import Retrieved
 
 _NUM = re.compile(r"\d+(?:\.\d+)?")
@@ -29,7 +36,8 @@ _DIAGNOSIS = re.compile(
 @dataclass
 class VerifiedSentence:
     text: str
-    citations: list[int]  # indexes into passages
+    citations: list[int]  # indexes into passages; empty for talk
+    kind: SentenceKind = "fact"
 
 
 @dataclass
@@ -61,6 +69,10 @@ def numbers_supported(sentence: str, sources: list[str]) -> bool:
     return all(n in src_nums for n in _NUM.findall(sentence))
 
 
+def _nonzero(counts: dict[str, int]) -> dict[str, int]:
+    return {k: v for k, v in counts.items() if v}
+
+
 def verify(
     draft: Draft,
     passages: list[Retrieved],
@@ -69,16 +81,33 @@ def verify(
     threshold: float = 0.5,
     min_kept_ratio: float = 0.5,
     medical: bool = True,
+    asked: Collection[str] = (),
 ) -> Verification:
     """`medical=False` (insurance documents) keeps citation, support and number checks but
-    skips the dosing and diagnosis filters, which would misfire on policy wording."""
+    skips the dosing and diagnosis filters, which would misfire on policy wording. `asked` is
+    what the person has typed in this conversation; talk sentences may echo its words."""
     if draft.insufficient or not draft.sentences:
         return Verification([], ok=False, reason="no_sources")
     ids = {ref(i): i for i in range(len(passages))}
     kept: list[VerifiedSentence] = []
-    dropped = {"citation": 0, "unsupported": 0, "number": 0, "role_filter": 0}
+    dropped = {"citation": 0, "unsupported": 0, "number": 0, "role_filter": 0, "talk": 0}
     scores: list[float] = []
-    for s in draft.sentences:
+    echo = vocabulary(asked)
+    passage_terms = vocabulary([p.parent_text for p in passages])
+    last = len(draft.sentences) - 1
+    for i, s in enumerate(draft.sentences):
+        if s.kind == "talk":
+            ok = (
+                i in (0, last)
+                and check_talk(s.text, echo=echo, passage_terms=passage_terms) is None
+                and not _DOSING.search(s.text)
+                and not _DIAGNOSIS.search(s.text)
+            )
+            if ok:
+                kept.append(VerifiedSentence(s.text, [], "talk"))
+            else:
+                dropped["talk"] += 1
+            continue
         cites = [ids[c] for c in dict.fromkeys(s.refs) if c in ids]
         if not cites:
             dropped["citation"] += 1
@@ -103,10 +132,16 @@ def verify(
             continue
         scores.append(score)
         kept.append(VerifiedSentence(s.text, cites))
-    total = len(draft.sentences)
-    ratio = len(kept) / total
+    kept_facts = [s for s in kept if s.kind == "fact"]
+    if not kept_facts:
+        return Verification(
+            [], ok=False, reason="unverified", dropped=_nonzero(dropped), support=0.0
+        )
+    # Kept talk counts neither way; dropped talk counts against the answer, so a model cannot
+    # raise the ratio by labelling its weak sentences "fact" or "talk" as it likes.
+    ratio = len(kept_facts) / (len(draft.sentences) - (len(kept) - len(kept_facts)))
     support = sum(scores) / len(scores) if scores else 0.0
-    dropped = {k: v for k, v in dropped.items() if v}
-    if not kept or ratio < min_kept_ratio:
+    dropped = _nonzero(dropped)
+    if ratio < min_kept_ratio:
         return Verification([], ok=False, reason="unverified", dropped=dropped, support=support)
     return Verification(kept, ok=True, dropped=dropped, support=support)

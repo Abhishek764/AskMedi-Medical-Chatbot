@@ -74,6 +74,8 @@ def check_input(text: str, *, role: str = "public", elevated_risk: bool = False)
     plain = forms[0]
     if any_match(rules.GREETING, [plain]):
         return decide(Action.refuse, "greeting")
+    if any_match(rules.THANKS, [plain]):
+        return decide(Action.refuse, "thanks")
     # Refuse only when the message is clearly off-topic. Unknown medical vocabulary (rare
     # diseases, follow-ups like "what causes it?") goes on to retrieval, whose abstain gate
     # refuses anything the corpus can't support.

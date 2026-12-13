@@ -8,6 +8,7 @@ from app.rag.query import normalise_query, plan_query, rewrite_standalone
 from app.rag.rerank import LexicalReranker
 from app.rag.retriever import HybridRetriever
 from app.rag.store import VectorStore
+from app.rag.types import Turn
 from tests.fixtures import DOCS
 
 
@@ -61,7 +62,7 @@ async def test_brand_name_normalised(retriever):
 
 
 def test_followup_rewrite_carries_topic():
-    q = rewrite_standalone("How is it treated?", ["What is asthma?"])
+    q = rewrite_standalone("How is it treated?", [Turn("user", "What is asthma?")])
     assert "asthma" in q
 
 

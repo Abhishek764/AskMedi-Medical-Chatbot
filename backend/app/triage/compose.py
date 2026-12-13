@@ -159,7 +159,9 @@ class MedicineCheck:
         found = await self.retriever.retrieve(plan, allow_dosing=False)
         consumer = [p for p in found.passages if p.payload.get("source") == "medlineplus"][:2]
         if consumer:
-            draft = await self.extractive.generate(out.symptom.info_query, consumer, role="public")
+            draft = await self.extractive.generate(
+                out.symptom.info_query, consumer, role="public", history=[]
+            )
             for s in draft.sentences:
                 idx = int(s.refs[0][1:]) - 1 if s.refs else -1
                 if not 0 <= idx < len(consumer):
