@@ -6,8 +6,8 @@ medical hallucinations hurt most). Public users never get dosing or diagnosis se
 
 A `talk` sentence (a warm opener or closer) has no citation, so it is held to the strict rules
 in `rag/talk.py` instead: first or last position only, no digits, no dosing or diagnosis
-wording for any role, nothing but social words and words the person used. Talk never counts
-toward the kept ratio, and an answer made only of talk is not an answer.
+wording for any role, nothing but social words and words the person used. Kept talk does not
+raise the kept ratio, dropped talk lowers it, and an answer made only of talk is not an answer.
 """
 
 from __future__ import annotations
@@ -132,13 +132,14 @@ def verify(
             continue
         scores.append(score)
         kept.append(VerifiedSentence(s.text, cites))
-    facts = sum(1 for s in draft.sentences if s.kind == "fact")
     kept_facts = [s for s in kept if s.kind == "fact"]
     if not kept_facts:
         return Verification(
             [], ok=False, reason="unverified", dropped=_nonzero(dropped), support=0.0
         )
-    ratio = len(kept_facts) / facts
+    # Kept talk counts neither way; dropped talk counts against the answer, so a model cannot
+    # raise the ratio by labelling its weak sentences "fact" or "talk" as it likes.
+    ratio = len(kept_facts) / (len(draft.sentences) - (len(kept) - len(kept_facts)))
     support = sum(scores) / len(scores) if scores else 0.0
     dropped = _nonzero(dropped)
     if ratio < min_kept_ratio:

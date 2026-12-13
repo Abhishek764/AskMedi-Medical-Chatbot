@@ -4,6 +4,7 @@ fact, number, dose or diagnosis, whatever position or count the model tries."""
 import pytest
 
 from app.rag.generate import Draft, DraftSentence
+from app.rag.talk import check_talk, vocabulary
 from app.rag.types import Retrieved
 from app.rag.verify import verify
 
@@ -42,6 +43,54 @@ def test_opener_and_closer_around_facts_are_kept_without_citations():
 
 def test_echoing_the_persons_own_topic_word_is_allowed():
     assert run([talk("Great question about dengue!"), FACT]).ok
+
+
+ADVICE_AND_REASSURANCE = [
+    ("can I stop statin?", "You can stop statin."),
+    ("can I stop statin?", "Stop statin."),
+    ("should I take metformin?", "You should keep taking metformin."),
+    ("can i drink alcohol with antibiotics", "You can drink alcohol."),
+    ("is dengue serious?", "No need to be worried."),
+    ("is dengue serious?", "It is not scary."),
+    ("is dengue serious?", "Everyone can do this."),
+    ("how often is aspirin taken?", "Do it once."),
+    ("can I take metformin with alcohol", "Metformin and alcohol, happy to explain."),
+    ("can I take metformin with alcohol", "Taking metformin is fine."),
+]
+
+
+@pytest.mark.parametrize(("question", "text"), ADVICE_AND_REASSURANCE)
+def test_advice_and_reassurance_built_from_allowed_words_is_rejected(question, text):
+    echo = vocabulary([question])
+    assert check_talk(text, echo=echo, passage_terms=frozenset()) is not None
+    v = verify(Draft([talk(text), FACT], "m"), [PASSAGE], role="public", asked=[question])
+    assert v.ok and kinds(v) == ["fact"] and v.dropped == {"talk": 1}
+
+
+@pytest.mark.parametrize(
+    ("question", "text"),
+    [
+        ("What is dengue?", "Happy to explain."),
+        ("What is dengue?", "Does that make sense?"),
+        ("What is dengue?", "Great question about dengue!"),
+        ("what about dengue in children", "Great question about dengue in children!"),
+        ("What is dengue?", "Happy to explain more about dengue."),
+        ("What is dengue?", "Glad you asked."),
+        ("What is dengue?", "Hope that helps."),
+        ("What is dengue?", "Let me know if you have other questions."),
+        ("What is dengue?", "That is a great question."),
+        ("What is dengue?", "Feel free to ask me anything else."),
+    ],
+)
+def test_plain_openers_and_closers_are_accepted(question, text):
+    assert check_talk(text, echo=vocabulary([question]), passage_terms=frozenset()) is None
+
+
+def test_echo_words_only_after_a_topic_preposition():
+    echo = vocabulary(["dengue in children"])
+    assert check_talk("Great question about dengue.", echo=echo, passage_terms=frozenset()) is None
+    assert check_talk("Dengue, happy to explain.", echo=echo, passage_terms=frozenset())
+    assert check_talk("Happy to explain, dengue.", echo=echo, passage_terms=frozenset())
 
 
 @pytest.mark.parametrize(
@@ -108,3 +157,15 @@ def test_a_fact_labelled_talk_cannot_skip_the_citation_check():
 def test_unlabelled_fact_without_citation_is_still_dropped():
     v = run([DraftSentence("Dengue causes fever.", []), FACT])
     assert v.dropped == {"citation": 1} and kinds(v) == ["fact"]
+
+
+def test_mislabelled_talk_lowers_the_kept_ratio():
+    junk = [talk("Dengue is cured by papaya juice."), talk("Bananas fix it."), talk("Ice helps.")]
+    v = run([FACT, *junk])
+    assert not v.ok and v.reason == "unverified"  # 1 good sentence out of 4, not 1 of 1
+
+
+def test_kept_talk_neither_raises_nor_lowers_the_kept_ratio():
+    bad = DraftSentence("Dengue is cured by papaya leaf juice.", ["c1"])
+    assert run([talk("Happy to explain."), FACT, bad, talk("Hope that helps.")]).ok  # 1 of 2
+    assert not run([talk("Happy to explain."), FACT, bad, bad, talk("Hope that helps.")]).ok
