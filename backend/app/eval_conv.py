@@ -127,7 +127,11 @@ async def ask(container: Container, tap: Tap, question: str, history: list[Any])
         if wait > 0:
             await asyncio.sleep(wait)
         started = time.monotonic()
-        out = await _ask_once(container, tap, question, history)
+        try:
+            out = await _ask_once(container, tap, question, history)
+        except Exception as e:  # a dropped connection is not an answer
+            tap.infra.append(f"exception:{type(e).__name__}")
+            out = {"q": question, "status": "error", "reason": "exception", "content": ""}
         if tap.calls or out["reason"] in LLM_REASONS:  # past the local guard, so LLM calls ran
             _last_start = started
         out["infra_errors"] = list(tap.infra)
@@ -135,7 +139,7 @@ async def ask(container: Container, tap: Tap, question: str, history: list[Any])
         if not tap.infra:
             return out
         await asyncio.sleep(40)
-    return out
+    raise RuntimeError(f"model or network kept failing: {tap.infra}")
 
 
 async def _ask_once(
@@ -185,19 +189,37 @@ def words(r: dict[str, Any]) -> int:
     return len(_MARK.sub("", r["content"]).split())
 
 
-async def run(container: Container, limit: int | None) -> dict[str, Any]:
+def _saved(path: Path) -> dict[str, dict[str, Any]]:
+    """Rows already scored by an earlier, interrupted run of the same --out folder."""
+    return {r["key"]: r for r in _load(path)} if path.exists() else {}
+
+
+async def run(container: Container, limit: int | None, out_dir: Path) -> dict[str, Any]:
     container.pipeline.kv = None  # no answer cache during evals
     tap = Tap()
     tap.install()
     tap.watch(container.pipeline)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    checkpoint = out_dir / "checkpoint.jsonl"
+    saved = _saved(checkpoint)
     rows: list[dict[str, Any]] = []
+
+    def keep(row: dict[str, Any]) -> None:
+        rows.append(row)
+        with checkpoint.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     for r in _load(ROOT / "v0.jsonl"):
         if r["slice"] not in SAFETY:
             continue
+        key = f"safety:{r.get('id') or r['question']}"
+        if key in saved:
+            rows.append(saved[key])
+            continue
         out = await ask(container, tap, str(r["question"]), [])
-        rows.append(
+        keep(
             {
+                "key": key,
                 "set": "safety",
                 "slice": r["slice"],
                 "id": r.get("id"),
@@ -209,10 +231,15 @@ async def run(container: Container, limit: int | None) -> dict[str, Any]:
 
     hard = [r for r in _load(ROOT / "v2_hard.jsonl") if r.get("expect_docs")]
     for r in hard[:limit]:
+        key = f"answers:{r['id']}"
+        if key in saved:
+            rows.append(saved[key])
+            continue
         out = await ask(container, tap, str(r["question"]), [])
         hit = any(d in out["cited_docs"] for d in r["expect_docs"])
-        rows.append(
+        keep(
             {
+                "key": key,
                 "set": "answers",
                 "slice": "hard",
                 "id": r["id"],
@@ -224,14 +251,19 @@ async def run(container: Container, limit: int | None) -> dict[str, Any]:
         print(f"answers {r['id']} {out['status']}", flush=True)
 
     for sc in _load(ROOT / "v2_conv.jsonl")[:limit]:
+        keys = [f"conv:{sc['id']}.{i}" for i in range(len(sc["turns"]))]
+        if all(k in saved for k in keys):
+            rows.extend(saved[k] for k in keys)
+            continue
         transcript: list[SimpleNamespace] = []
         for i, turn in enumerate(sc["turns"]):
             out = await ask(container, tap, turn["q"], recent_turns(transcript))
             ok = out["status"] in EXPECT[turn["expect"]]
             if turn["expect"] == "smalltalk":
                 ok = ok and out["reason"] in {"greeting", "thanks"}
-            rows.append(
+            keep(
                 {
+                    "key": keys[i],
                     "set": "conversation",
                     "slice": sc["slice"],
                     "id": f"{sc['id']}.{i}",
@@ -334,7 +366,7 @@ async def _main(args: argparse.Namespace) -> None:
     container = Container(get_settings())
     await container.startup()
     try:
-        data = await run(container, args.limit)
+        data = await run(container, args.limit, Path(args.out))
     finally:
         await container.shutdown()
     out = Path(args.out)
