@@ -1,0 +1,2 @@
+Voice typing: tap the microphone and speak your question. It is turned into text on your phone, and the audio never leaves it.
+A new app icon.

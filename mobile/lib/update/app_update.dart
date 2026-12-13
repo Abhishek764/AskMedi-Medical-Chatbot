@@ -7,8 +7,8 @@ import 'package:http/http.dart' as http;
 
 /// This build, kept equal to `version:` in pubspec.yaml (a test checks it). The build number is
 /// compared, not the installed versionCode: per-CPU APKs add 1000, 2000 or 4000 to that.
-const appVersion = '1.0.3';
-const appBuild = 4;
+const appVersion = '1.0.4';
+const appBuild = 5;
 
 /// Where the newest release is described, on the AskMedi website. F-Droid builds pass
 /// `--dart-define=UPDATE_FEED=` (empty): F-Droid ships its own updates, signed with its own key.

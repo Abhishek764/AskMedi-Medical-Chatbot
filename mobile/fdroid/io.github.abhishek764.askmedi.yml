@@ -1,3 +1,7 @@
+AntiFeatures:
+  NonFreeNet:
+    en-US: Answers are written by a hosted AI language model, called from the AskMedi
+      server. Voice typing downloads its speech model once from Hugging Face.
 Categories:
   - Science & Education
 License: MIT
@@ -6,19 +10,15 @@ SourceCode: https://github.com/Abhishek764/AskMedi-Medical-Chatbot
 IssueTracker: https://github.com/Abhishek764/AskMedi-Medical-Chatbot/issues
 Changelog: https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases
 
-AntiFeatures:
-  NonFreeNet:
-    en-US: Answers are written by a hosted AI language model, called from the AskMedi server.
-
 AutoName: AskMedi
 
 RepoType: git
 Repo: https://github.com/Abhishek764/AskMedi-Medical-Chatbot.git
 
 Builds:
-  - versionName: 1.0.2
-    versionCode: 1003
-    commit: mobile-v1.0.2
+  - versionName: 1.0.4
+    versionCode: 1005
+    commit: mobile-v1.0.4
     subdir: mobile
     output: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
     srclibs:
@@ -32,7 +32,7 @@ Builds:
     prebuild:
       - export PUB_CACHE=$(pwd)/.pub-cache
       - $$flutter$$/bin/flutter config --no-analytics
-      - $$flutter$$/bin/flutter pub get
+      - $$flutter$$/bin/flutter pub get --enforce-lockfile
     scanignore:
       - mobile/.pub-cache
     scandelete:
@@ -43,9 +43,9 @@ Builds:
         --obfuscate --split-debug-info=build/symbols --dart-define=UPDATE_FEED=
     ndk: 28.2.13676358
 
-  - versionName: 1.0.2
-    versionCode: 2003
-    commit: mobile-v1.0.2
+  - versionName: 1.0.4
+    versionCode: 2005
+    commit: mobile-v1.0.4
     subdir: mobile
     output: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
     srclibs:
@@ -59,7 +59,7 @@ Builds:
     prebuild:
       - export PUB_CACHE=$(pwd)/.pub-cache
       - $$flutter$$/bin/flutter config --no-analytics
-      - $$flutter$$/bin/flutter pub get
+      - $$flutter$$/bin/flutter pub get --enforce-lockfile
     scanignore:
       - mobile/.pub-cache
     scandelete:
@@ -70,9 +70,9 @@ Builds:
         --obfuscate --split-debug-info=build/symbols --dart-define=UPDATE_FEED=
     ndk: 28.2.13676358
 
-  - versionName: 1.0.2
-    versionCode: 4003
-    commit: mobile-v1.0.2
+  - versionName: 1.0.4
+    versionCode: 4005
+    commit: mobile-v1.0.4
     subdir: mobile
     output: build/app/outputs/flutter-apk/app-x86_64-release.apk
     srclibs:
@@ -86,7 +86,7 @@ Builds:
     prebuild:
       - export PUB_CACHE=$(pwd)/.pub-cache
       - $$flutter$$/bin/flutter config --no-analytics
-      - $$flutter$$/bin/flutter pub get
+      - $$flutter$$/bin/flutter pub get --enforce-lockfile
     scanignore:
       - mobile/.pub-cache
     scandelete:
@@ -99,11 +99,10 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^mobile-v.*$
-# One APK per CPU type; Flutter numbers them 1000, 2000 and 4000 above the base code.
 VercodeOperation:
   - 1000 + %c
   - 2000 + %c
   - 4000 + %c
 UpdateCheckData: mobile/pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
-CurrentVersion: 1.0.2
-CurrentVersionCode: 4003
+CurrentVersion: 1.0.4
+CurrentVersionCode: 4005
