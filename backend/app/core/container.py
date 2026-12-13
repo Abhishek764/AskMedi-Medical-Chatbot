@@ -60,7 +60,7 @@ def llm_chain(s: Settings) -> list[ChatModel]:
 
 
 def _fallback_chat(f: Fallback, timeout: float) -> ChatModel:
-    return OpenAIChat(f.api_key, f.model, timeout, base_url=f.base_url)
+    return OpenAIChat(f.api_key, f.model, timeout, base_url=f.base_url, json_object=f.json_mode)
 
 
 def build_generator(s: Settings) -> Generator:

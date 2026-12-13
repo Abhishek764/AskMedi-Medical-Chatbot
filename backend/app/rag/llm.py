@@ -99,10 +99,17 @@ class OpenAIChat(_HTTPChat):
     """OpenAI, or any OpenAI-compatible endpoint (Groq, Cloudflare, xAI...) via `base_url`."""
 
     def __init__(
-        self, api_key: str, model: str, timeout: float = 30, base_url: str = OPENAI_URL
+        self,
+        api_key: str,
+        model: str,
+        timeout: float = 30,
+        base_url: str = OPENAI_URL,
+        json_object: bool = True,
     ) -> None:
         super().__init__(base_url, {"Authorization": f"Bearer {api_key}"}, timeout)
         self.name = model
+        # False for endpoints that corrupt replies under response_format: never send it.
+        self.json_object = json_object
 
     async def complete(self, system: str, user: str, *, json_mode: bool = True) -> ChatResult:
         body: dict[str, object] = {
@@ -110,7 +117,7 @@ class OpenAIChat(_HTTPChat):
             "temperature": 0,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
-        if json_mode:
+        if json_mode and self.json_object:
             body["response_format"] = {"type": "json_object"}
         data = await self._post("/chat/completions", body)
         try:

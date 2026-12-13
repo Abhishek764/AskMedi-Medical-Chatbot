@@ -31,6 +31,7 @@ class Fallback:
     api_key: str
     model: str
     judge_model: str  # model for the NeMo rails judge
+    json_mode: bool = True  # False: the endpoint garbles replies under response_format
 
 
 CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
@@ -172,6 +173,7 @@ class Settings(BaseSettings):
                     self.cloudflare_api_token,
                     self.cloudflare_model,
                     self.cloudflare_model,
+                    json_mode=False,  # corrupts JSON under response_format; the prompt asks for JSON
                 )
             )
         if self.openrouter_api_key:

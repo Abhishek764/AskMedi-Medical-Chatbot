@@ -149,3 +149,74 @@ async def test_malformed_llm_response_becomes_llm_error():
     )
     with pytest.raises(LLMError):
         await chat.complete("s", "u")
+
+
+CORRUPT = '{"insufficient":false, "sentences":":[{"}'
+
+
+def _body_sent(**kw) -> dict:
+    seen: dict = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(req.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    chat = OpenAIChat("k", "m", **kw)
+    chat._client = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="https://x")
+    return seen, chat
+
+
+async def test_json_object_off_never_sends_response_format():
+    seen, chat = _body_sent(json_object=False)
+    await chat.complete("s", "u", json_mode=True)
+    assert "response_format" not in seen
+
+
+async def test_json_object_on_sends_response_format():
+    seen, chat = _body_sent()
+    await chat.complete("s", "u")
+    assert seen["response_format"] == {"type": "json_object"}
+
+
+def test_fallback_table_sets_json_mode_per_vendor():
+    from app.core.config import Settings
+
+    s = Settings(
+        cloudflare_account_id="a",
+        cloudflare_api_token="t",
+        openrouter_api_key="k",
+        compat_base_url="https://c",
+        compat_api_key="k",
+        compat_model="m",
+        _env_file=None,
+    )
+    assert {f.name: f.json_mode for f in s.fallbacks} == {
+        "cloudflare": False,
+        "openrouter": True,
+        "compat": True,
+    }
+
+
+def test_parse_draft_flags_corrupt_json_as_bad_json():
+    assert parse_draft(CORRUPT, "m").notes == ["bad_json"]
+    assert parse_draft('{"insufficient": false, "sentences": "oops"}', "m").notes == ["bad_json"]
+    assert parse_draft('{"insufficient": false, "sentences": [1, {"x": 2}]}', "m").notes == [
+        "bad_json"
+    ]
+
+
+def test_parse_draft_genuine_abstain_has_no_note():
+    d = parse_draft('{"insufficient": true, "sentences": []}', "m")
+    assert d.insufficient and not d.notes
+
+
+async def test_chain_moves_on_from_corrupt_json_to_next_model():
+    good = json.dumps(
+        {
+            "insufficient": False,
+            "sentences": [{"text": "Dengue is spread by Aedes mosquitoes.", "citations": ["c1"]}],
+        }
+    )
+    gen = LLMGenerator(FallbackChat(_FakeChat(CORRUPT, name="cf"), _FakeChat(good, name="or")))
+    d = await gen.generate("how is dengue spread", [DENGUE], role="public")
+    assert not d.notes and d.model == "or" and d.sentences[0].refs == ["c1"]
