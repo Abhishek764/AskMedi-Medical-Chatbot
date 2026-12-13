@@ -143,3 +143,101 @@ def test_guardrails_model_override(settings):
     assert _judge_llm(s).model_name == "judge-x"
     s = settings.model_copy(update={"gemini_api_key": "k", "gemini_model": "answer-y"})
     assert _judge_llm(s).model_name == "answer-y"
+
+
+# --- rails judge fallback ---------------------------------------------------------------
+
+
+def _fake_judge(reply: str | None):
+    """A chat model that answers `reply`, or raises like a 429 when reply is None."""
+    pytest.importorskip("langchain_core")
+    from langchain_core.language_models.chat_models import BaseChatModel
+    from langchain_core.messages import AIMessage
+    from langchain_core.outputs import ChatGeneration, ChatResult
+
+    class Judge(BaseChatModel):
+        @property
+        def _llm_type(self) -> str:
+            return "fake-judge"
+
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            if reply is None:
+                raise RuntimeError("429 quota exhausted")
+            return ChatResult(generations=[ChatGeneration(message=AIMessage(content=reply))])
+
+    return Judge()
+
+
+def _real_rails(monkeypatch, settings, *judges) -> NemoRails:
+    pytest.importorskip("nemoguardrails")
+    import app.guards.nemo as nemo
+
+    monkeypatch.setattr(nemo, "_judges", lambda s: list(judges))
+    return NemoRails(
+        settings.model_copy(update={"guardrails_config_dir": str(_GUARD_DIR), "env": "test"})
+    )
+
+
+from pathlib import Path  # noqa: E402
+
+_GUARD_DIR = Path(__file__).resolve().parents[1] / "guardrails"
+
+
+async def test_rate_limited_judge_retries_on_the_next_judge(monkeypatch, settings):
+    """The first judge hits its quota; the verdict comes from the fallback judge, not a fail-open."""
+    rails = _real_rails(monkeypatch, settings, _fake_judge(None), _fake_judge("Yes"))
+    verdict = await rails.check_input("anything")
+    assert verdict.blocked is True and verdict.error is None and verdict.rail == "self check input"
+
+
+async def test_warning_logged_when_every_judge_fails(monkeypatch, settings, caplog):
+    rails = _real_rails(monkeypatch, settings, _fake_judge(None), _fake_judge(None))
+    with caplog.at_level("WARNING", logger="askmedi.rails"):
+        verdict = await rails.check_output("secret question text", "secret answer text")
+    assert (
+        verdict.blocked is False and verdict.error == "LLMCallException"
+    )  # fail-open default kept
+    (record,) = [r for r in caplog.records if r.name == "askmedi.rails"]
+    assert record.levelname == "WARNING"
+    assert "output" in record.getMessage() and "caused by RuntimeError" in record.getMessage()
+    assert "secret" not in caplog.text
+
+
+def test_judge_chain_is_gemini_then_compat_and_plain_without_compat(settings):
+    pytest.importorskip("langchain_openai")
+    from app.guards.nemo import _judge_llm
+
+    gem = settings.model_copy(update={"gemini_api_key": "g"})
+    assert _judge_llm(gem).model_name == gem.gemini_model  # a bare ChatOpenAI, as before
+
+    both = gem.model_copy(
+        update={
+            "compat_base_url": "https://compat.example/v1",
+            "compat_api_key": "ck",
+            "compat_model": "answer-m",
+            "compat_guardrails_model": "judge-m",
+            "guardrails_model": "gem-judge",
+        }
+    )
+    judge = _judge_llm(both)
+    assert judge.runnable.model_name == "gem-judge"
+    (fallback,) = judge.fallbacks
+    assert fallback.model_name == "judge-m"
+    assert str(fallback.openai_api_base).startswith("https://compat.example/v1")
+
+
+def test_compat_alone_can_back_the_rails(settings):
+    s = settings.model_copy(
+        update={
+            "guardrails_provider": "nemo",
+            "compat_base_url": "https://c.example/v1",
+            "compat_api_key": "ck",
+            "compat_model": "m",
+        }
+    )
+    pytest.importorskip("langchain_openai")
+    from app.core.config import Settings
+    from app.guards.nemo import _judge_llm
+
+    Settings(**{**s.model_dump(), "_env_file": None})  # validation accepts compat-only
+    assert _judge_llm(s).model_name == "m"

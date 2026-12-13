@@ -7,8 +7,10 @@ key). Rails and prompts live in backend/guardrails/ (config.yml, prompts.yml):
 - output rail ("self check output"): runs on the verified answer, before the user sees it.
 
 The deterministic guards always run first, so crisis and emergency handling never depend on
-an LLM. If a rail call fails or exceeds GUARDRAILS_TIMEOUT_SECONDS the message passes
-(fail open, counted in askmedi_rail_checks_total{outcome="error"}) unless
+an LLM. The judge is the first of OpenAI, Gemini and the COMPAT_* endpoint that has a key,
+and the others back it up: a quota error on one retries on the next. If every judge fails or
+the call exceeds GUARDRAILS_TIMEOUT_SECONDS the message passes (fail open, counted in
+askmedi_rail_checks_total{outcome="error"} and logged at WARNING) unless
 GUARDRAILS_FAIL_CLOSED=true.
 """
 
@@ -44,21 +46,53 @@ class Rails:
         raise NotImplementedError
 
 
-def _judge_llm(settings: Settings) -> Any:
+def _judges(settings: Settings) -> list[Any]:
+    """Judge models in order: OpenAI, Gemini, then the OpenAI-compatible fallback.
+
+    GUARDRAILS_MODEL names a model of the first judge only; a fallback judge on another vendor
+    would reject it, so it uses its own answer model (COMPAT_GUARDRAILS_MODEL for compat).
+    """
     from langchain_openai import ChatOpenAI
 
     common: dict[str, Any] = {"temperature": 0, "max_retries": 1, "timeout": 15}
+    judges: list[Any] = []
     if settings.openai_api_key:
         model = settings.guardrails_model or settings.openai_model
-        return ChatOpenAI(model=model, api_key=settings.openai_api_key, **common)
+        judges.append(ChatOpenAI(model=model, api_key=settings.openai_api_key, **common))
     if settings.gemini_api_key:
-        return ChatOpenAI(
-            model=settings.guardrails_model or settings.gemini_model,
-            base_url=GEMINI_OPENAI_URL,
-            api_key=settings.gemini_api_key,
-            **common,
+        override = settings.guardrails_model if not judges else None
+        judges.append(
+            ChatOpenAI(
+                model=override or settings.gemini_model,
+                base_url=GEMINI_OPENAI_URL,
+                api_key=settings.gemini_api_key,
+                **common,
+            )
         )
-    raise ValueError("GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY or GEMINI_API_KEY")
+    if settings.compat_base_url and settings.compat_api_key and settings.compat_model:
+        judges.append(
+            ChatOpenAI(
+                model=settings.compat_guardrails_model or settings.compat_model,
+                base_url=settings.compat_base_url,
+                api_key=settings.compat_api_key,
+                **common,
+            )
+        )
+    return judges
+
+
+def _with_fallbacks(judges: list[Any]) -> Any:
+    """First judge, retried on the next ones when it errors (a 429 must not fail the rail open)."""
+    if not judges:
+        raise ValueError(
+            "GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY, GEMINI_API_KEY or COMPAT_*"
+        )
+    first, *rest = judges
+    return first.with_fallbacks(rest) if rest else first
+
+
+def _judge_llm(settings: Settings) -> Any:
+    return _with_fallbacks(_judges(settings))
 
 
 class NemoRails(Rails):
@@ -80,7 +114,8 @@ class NemoRails(Rails):
             )
         except Exception as exc:  # noqa: BLE001 - timeouts and provider errors alike
             RAIL_CHECKS.labels(kind, "error").inc()
-            logger.warning("NeMo %s rail failed: %s", kind, type(exc).__name__)
+            cause = f" (caused by {type(exc.__cause__).__name__})" if exc.__cause__ else ""
+            logger.warning("NeMo %s rail failed: %s%s", kind, type(exc).__name__, cause)
             return RailVerdict(self._fail_closed, None, type(exc).__name__)
         blocked = res.status == RailStatus.BLOCKED
         RAIL_CHECKS.labels(kind, "blocked" if blocked else "passed").inc()
