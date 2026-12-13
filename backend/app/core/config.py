@@ -89,7 +89,9 @@ class Settings(BaseSettings):
     # Generation. "auto": the first provider with a key, in the order OpenAI, Gemini, Claude,
     # the others as fallbacks; no key at all -> extractive (free, no model). Whatever the
     # provider, if every model fails the answer falls back to extractive.
-    llm_provider: Literal["auto", "extractive", "ollama", "openai", "gemini", "anthropic"] = "auto"
+    llm_provider: Literal[
+        "auto", "extractive", "ollama", "openai", "gemini", "anthropic", "compat"
+    ] = "auto"
     llm_timeout_seconds: float = 30.0
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o-mini"
@@ -97,6 +99,13 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.1-flash-lite"
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-haiku-5-5"
+    # One OpenAI-compatible endpoint (Cloudflare Workers AI, Groq, xAI, Cerebras, OpenRouter):
+    # the last fallback for answers and for the rails judge, or the primary with
+    # LLM_PROVIDER=compat. Used only when base URL, key and model are all set.
+    compat_base_url: str | None = None
+    compat_api_key: str | None = None
+    compat_model: str | None = None
+    compat_guardrails_model: str | None = None  # rails judge model; empty = COMPAT_MODEL
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1:8b"
     cohere_api_key: str | None = None
@@ -129,6 +138,10 @@ class Settings(BaseSettings):
     langsmith_project: str = "askmedi"
     trace_content: bool = False
 
+    @property
+    def compat_configured(self) -> bool:
+        return bool(self.compat_base_url and self.compat_api_key and self.compat_model)
+
     @model_validator(mode="after")
     def _check_prod_secrets(self) -> Settings:
         if self.env in ("staging", "prod"):
@@ -146,8 +159,16 @@ class Settings(BaseSettings):
             raise ValueError("ANTHROPIC_API_KEY required when LLM_PROVIDER=anthropic")
         if self.llm_provider == "gemini" and not self.gemini_api_key:
             raise ValueError("GEMINI_API_KEY required when LLM_PROVIDER=gemini")
-        if self.guardrails_provider == "nemo" and not (self.openai_api_key or self.gemini_api_key):
-            raise ValueError("GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY or GEMINI_API_KEY")
+        if self.llm_provider == "compat" and not self.compat_configured:
+            raise ValueError(
+                "COMPAT_BASE_URL, COMPAT_API_KEY and COMPAT_MODEL required when LLM_PROVIDER=compat"
+            )
+        if self.guardrails_provider == "nemo" and not (
+            self.openai_api_key or self.gemini_api_key or self.compat_configured
+        ):
+            raise ValueError(
+                "GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY, GEMINI_API_KEY or COMPAT_* set"
+            )
         if self.rerank_provider == "cohere" and not self.cohere_api_key:
             raise ValueError("COHERE_API_KEY required when RERANK_PROVIDER=cohere")
         return self

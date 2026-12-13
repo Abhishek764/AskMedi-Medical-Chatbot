@@ -25,11 +25,12 @@ from app.rag.store import VectorStore
 from app.triage.compose import MedicineCheck
 
 PROVIDER_ORDER: dict[str, tuple[str, ...]] = {
-    "auto": ("openai", "gemini", "anthropic"),
-    "openai": ("openai", "gemini", "anthropic"),
-    "gemini": ("gemini", "openai", "anthropic"),
-    "anthropic": ("anthropic", "openai", "gemini"),
-    "ollama": ("ollama",),
+    "auto": ("openai", "gemini", "anthropic", "compat"),
+    "openai": ("openai", "gemini", "anthropic", "compat"),
+    "gemini": ("gemini", "openai", "anthropic", "compat"),
+    "anthropic": ("anthropic", "openai", "gemini", "compat"),
+    "compat": ("compat", "openai", "gemini", "anthropic"),
+    "ollama": ("ollama",),  # local on purpose: never falls back to a hosted provider
 }
 
 
@@ -41,6 +42,9 @@ def llm_chain(s: Settings) -> list[ChatModel]:
         "gemini": GeminiChat(s.gemini_api_key, s.gemini_model, t) if s.gemini_api_key else None,
         "anthropic": AnthropicChat(s.anthropic_api_key, s.anthropic_model, t)
         if s.anthropic_api_key
+        else None,
+        "compat": OpenAIChat(s.compat_api_key, s.compat_model, t, base_url=s.compat_base_url)
+        if s.compat_base_url and s.compat_api_key and s.compat_model
         else None,
         "ollama": OllamaChat(s.ollama_url, s.ollama_model, timeout=t * 4)
         if s.llm_provider == "ollama"

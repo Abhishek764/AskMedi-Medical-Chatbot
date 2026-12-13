@@ -92,11 +92,16 @@ def _shape_error(exc: Exception) -> LLMError:
     return LLMError(f"unexpected LLM response shape: {type(exc).__name__}")
 
 
+OPENAI_URL = "https://api.openai.com/v1"
+
+
 class OpenAIChat(_HTTPChat):
-    def __init__(self, api_key: str, model: str, timeout: float = 30) -> None:
-        super().__init__(
-            "https://api.openai.com/v1", {"Authorization": f"Bearer {api_key}"}, timeout
-        )
+    """OpenAI, or any OpenAI-compatible endpoint (Groq, Cloudflare, xAI...) via `base_url`."""
+
+    def __init__(
+        self, api_key: str, model: str, timeout: float = 30, base_url: str = OPENAI_URL
+    ) -> None:
+        super().__init__(base_url, {"Authorization": f"Bearer {api_key}"}, timeout)
         self.name = model
 
     async def complete(self, system: str, user: str, *, json_mode: bool = True) -> ChatResult:

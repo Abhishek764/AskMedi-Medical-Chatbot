@@ -130,3 +130,78 @@ async def test_genuine_no_answer_is_not_overridden():
         "x", [], role="public"
     )
     assert draft.insufficient and draft.model == "honest"
+
+
+# --- OpenAI-compatible fallback (Groq, Cloudflare, xAI, ...) --------------------------------
+
+COMPAT = {
+    "compat_base_url": "https://compat.example/openai/v1",
+    "compat_api_key": "ck",
+    "compat_model": "compat-70b",
+}
+
+
+def _mock(chat, handler) -> None:
+    chat._client = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+        base_url=str(chat._client.base_url),
+        headers=chat._client.headers,
+    )
+
+
+async def test_gemini_429_answers_from_compat_not_extractive():
+    seen: list[httpx.Request] = []
+    answer = '{"insufficient": false, "sentences": [{"text": "Dengue causes fever.", "citations": ["c1"]}]}'
+
+    def gemini(req):
+        return httpx.Response(429, json={"error": {"message": "quota"}})
+
+    def compat(req):
+        seen.append(req)
+        return httpx.Response(200, json={"choices": [{"message": {"content": answer}}]})
+
+    gen = build_generator(settings(llm_provider="gemini", gemini_api_key="g", **COMPAT))
+    gemini_chat, compat_chat = gen.primary.chat.models
+    _mock(gemini_chat, gemini)
+    _mock(compat_chat, compat)
+    passage = Retrieved("c1", "p", "d", "Dengue causes fever.", 0.9, {}, "Dengue causes fever.")
+
+    draft = await gen.generate("dengue", [passage], role="public")
+
+    assert draft.notes == []  # no llm_error, no fell_back_to_extractive
+    assert len(seen) == 1
+    assert [s.text for s in draft.sentences] == ["Dengue causes fever."]
+    assert str(seen[0].url) == "https://compat.example/openai/v1/chat/completions"
+    assert seen[0].headers["authorization"] == "Bearer ck"
+    assert json.loads(seen[0].content)["model"] == "compat-70b"
+
+
+def test_compat_is_last_for_every_hosted_provider_and_first_when_chosen():
+    keys = {"openai_api_key": "o", "gemini_api_key": "g", "anthropic_api_key": "a", **COMPAT}
+    for provider in ("auto", "openai", "gemini", "anthropic"):
+        chain = llm_chain(settings(llm_provider=provider, **keys))
+        assert [m.name for m in chain][-1] == "compat-70b"
+    chosen = llm_chain(settings(llm_provider="compat", **keys))
+    assert chosen[0].name == "compat-70b"
+
+
+def test_ollama_stays_local_even_with_compat_configured():
+    chain = llm_chain(settings(llm_provider="ollama", **COMPAT))
+    assert [type(m).__name__ for m in chain] == ["OllamaChat"]
+
+
+def test_without_compat_settings_the_chain_is_unchanged():
+    assert [m.name for m in llm_chain(settings(gemini_api_key="g", openai_api_key="o"))] == [
+        "gpt-4o-mini",
+        "gemini-3.1-flash-lite",
+    ]
+    partial = settings(gemini_api_key="g", compat_api_key="ck")  # no base URL or model
+    assert [m.name for m in llm_chain(partial)] == ["gemini-3.1-flash-lite"]
+    assert isinstance(build_generator(partial).primary.chat, GeminiChat)
+
+
+@pytest.mark.parametrize("missing", ["compat_base_url", "compat_api_key", "compat_model"])
+def test_llm_provider_compat_requires_all_three_settings(missing):
+    with pytest.raises(ValueError, match="COMPAT_BASE_URL"):
+        settings(llm_provider="compat", **{k: v for k, v in COMPAT.items() if k != missing})
+    assert settings(llm_provider="compat", **COMPAT).llm_provider == "compat"
