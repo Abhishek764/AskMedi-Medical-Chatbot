@@ -400,6 +400,8 @@ async def _started() -> Container:
 
 
 async def _main(args: argparse.Namespace) -> None:
+    global PACE_SECONDS
+    PACE_SECONDS = args.pace
     _remember_dns()
     container = await _started()
     try:
@@ -421,4 +423,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(prog="python -m app.eval_conv")
     ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument(
+        "--pace",
+        type=float,
+        default=PACE_SECONDS,
+        help="minimum seconds between turns that call the LLM (4 calls a turn with NeMo rails)",
+    )
     asyncio.run(_main(ap.parse_args()))
