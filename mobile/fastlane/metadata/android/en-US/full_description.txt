@@ -7,6 +7,7 @@
 <li>Crisis and emergency messages show helplines you can call with one tap.</li>
 <li>Your chats are saved to your account; swipe one away to delete it.</li>
 <li>Delete your account and every conversation from Settings.</li>
+<li>Voice typing: tap the microphone to speak your question. The speech is turned into text by a model on your phone, so the audio never leaves it. This is why the app asks for the microphone permission. The model (about 60 MB) is downloaded once from Hugging Face the first time you use it.</li>
 </ul>
 
 <p><b>Before you install</b></p>

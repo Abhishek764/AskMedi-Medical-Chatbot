@@ -1,11 +1,11 @@
 {
-  "version": "1.0.3",
-  "build": 4,
-  "notes": "A light new look, smoother on older phones, and update notices like this one.",
+  "version": "1.0.4",
+  "build": 5,
+  "notes": "Voice typing on your phone: tap the microphone and speak. The audio never leaves your phone. Plus a new icon.",
   "apk": {
-    "universal": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.3/askmedi-1.0.3.apk",
-    "arm64-v8a": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.3/askmedi-1.0.3-arm64-v8a.apk",
-    "armeabi-v7a": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.3/askmedi-1.0.3-armeabi-v7a.apk",
-    "x86_64": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.3/askmedi-1.0.3-x86_64.apk"
+    "universal": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.4/askmedi-1.0.4.apk",
+    "arm64-v8a": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.4/askmedi-1.0.4-arm64-v8a.apk",
+    "armeabi-v7a": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.4/askmedi-1.0.4-armeabi-v7a.apk",
+    "x86_64": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.4/askmedi-1.0.4-x86_64.apk"
   }
 }

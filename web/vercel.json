@@ -7,7 +7,7 @@
   "redirects": [
     {
       "source": "/download/android",
-      "destination": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.3/askmedi-1.0.3.apk",
+      "destination": "https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases/download/mobile-v1.0.4/askmedi-1.0.4.apk",
       "permanent": false
     }
   ],
