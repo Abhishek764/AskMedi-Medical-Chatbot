@@ -20,6 +20,7 @@ import argparse
 import asyncio
 import json
 import re
+import socket
 import statistics
 import time
 from collections import Counter
@@ -362,6 +363,24 @@ def report(data: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _remember_dns() -> None:
+    """A resolver that fails now and then would turn a lookup blip into a failed turn. Serve the
+    last good answer for a name when a fresh lookup fails. Eval runs only."""
+    real = socket.getaddrinfo
+    seen: dict[tuple[Any, ...], Any] = {}
+
+    def getaddrinfo(*args: Any, **kwargs: Any) -> Any:
+        key = (args, tuple(sorted(kwargs.items())))
+        try:
+            seen[key] = real(*args, **kwargs)
+        except socket.gaierror:
+            if key not in seen:
+                raise
+        return seen[key]
+
+    socket.getaddrinfo = getaddrinfo  # type: ignore[assignment]
+
+
 async def _started() -> Container:
     """Container.startup talks to the vector store once; a DNS blip there is not a result."""
     for attempt in range(10):
@@ -376,6 +395,7 @@ async def _started() -> Container:
 
 
 async def _main(args: argparse.Namespace) -> None:
+    _remember_dns()
     container = await _started()
     try:
         data = await run(container, args.limit, Path(args.out))
