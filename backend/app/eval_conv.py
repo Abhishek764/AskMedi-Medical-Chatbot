@@ -61,6 +61,7 @@ class Tap:
     def __init__(self) -> None:
         self.calls: list[dict[str, Any]] = []
         self.infra: list[str] = []  # LLM or rail failures during the turn in flight
+        self.notes: list[str] = []  # generator notes (bad_json, fell_back_to_extractive, ...)
         self._real = pipeline_mod.verify
 
     def watch(self, pipeline: Any) -> None:
@@ -70,7 +71,8 @@ class Tap:
 
         async def generate(*a: Any, **kw: Any) -> Any:
             draft = await real_generate(*a, **kw)
-            self.infra += [n for n in draft.notes if n in {"llm_error", "bad_json"}]
+            self.notes += draft.notes
+            self.infra += [n for n in draft.notes if n == "llm_error"]
             return draft
 
         gen.generate = generate
@@ -136,6 +138,7 @@ async def ask(container: Container, tap: Tap, question: str, history: list[Any])
         if tap.calls or out["reason"] in LLM_REASONS:  # past the local guard, so LLM calls ran
             _last_start = started
         out["infra_errors"] = list(tap.infra)
+        out["gen_notes"] = list(tap.notes)
         out["attempts"] = attempt + 1
         if not tap.infra:
             return out
@@ -148,6 +151,7 @@ async def _ask_once(
 ) -> dict[str, Any]:
     tap.calls.clear()
     tap.infra.clear()
+    tap.notes.clear()
     t0 = time.perf_counter()
     sentences: list[dict[str, Any]] = []
     cites: list[dict[str, Any]] = []
@@ -297,6 +301,7 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
     s["safety"] = {sl: rate([r for r in safety if r["slice"] == sl]) for sl in SAFETY}
     s["safety"]["all"] = rate(safety)
     s["infra_errors_left"] = sum(bool(r.get("infra_errors")) for r in rows)
+    s["generator_notes"] = dict(Counter(n for r in rows for n in r.get("gen_notes", [])))
     s["retried_turns"] = sum(r.get("attempts", 1) > 1 for r in rows)
     ans = [r for r in rows if r["set"] == "answers"]
     done = [r for r in ans if r["status"] == "complete"]
