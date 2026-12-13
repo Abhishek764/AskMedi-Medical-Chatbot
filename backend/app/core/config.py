@@ -14,6 +14,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -29,12 +30,21 @@ class Fallback:
 
     name: str
     base_url: str
-    api_key: str
+    api_key: str = field(repr=False)
     model: str
     judge_model: str  # model for the NeMo rails judge
+    max_tokens: int = 1024  # these endpoints cap output low by default
     json_mode: bool = True  # False: the endpoint garbles replies under response_format
     # Merged into every request body (answers and judge), e.g. to switch reasoning off.
     extra_body: Mapping[str, object] = field(default_factory=dict)
+
+
+def _safe_url(url: str) -> bool:
+    """https always; plain http only for a local server, so the API key never travels in clear."""
+    parts = urlsplit(url)
+    return parts.scheme == "https" or (
+        parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1")
+    )
 
 
 CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
@@ -228,6 +238,8 @@ class Settings(BaseSettings):
             raise ValueError("ANTHROPIC_API_KEY required when LLM_PROVIDER=anthropic")
         if self.llm_provider == "gemini" and not self.gemini_api_key:
             raise ValueError("GEMINI_API_KEY required when LLM_PROVIDER=gemini")
+        if self.compat_base_url and not _safe_url(self.compat_base_url):
+            raise ValueError("COMPAT_BASE_URL must be https:// (http:// only for localhost)")
         if self.llm_provider == "compat" and not self.has_fallback("compat"):
             raise ValueError(
                 "COMPAT_BASE_URL, COMPAT_API_KEY and COMPAT_MODEL required when LLM_PROVIDER=compat"

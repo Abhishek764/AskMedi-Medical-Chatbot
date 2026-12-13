@@ -106,14 +106,15 @@ class OpenAIChat(_HTTPChat):
         timeout: float = 30,
         base_url: str = OPENAI_URL,
         json_object: bool = True,
-        max_tokens: int = 1024,
+        max_tokens: int | None = None,
         extra_body: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(base_url, {"Authorization": f"Bearer {api_key}"}, timeout)
         self.name = model
         # False for endpoints that corrupt replies under response_format: never send it.
         self.json_object = json_object
-        # Some endpoints cap output low by default (Cloudflare cuts JSON before its last brace).
+        # None: not sent (OpenAI o-series and gpt-5 reject it). Some endpoints cap output low
+        # by default (Cloudflare cuts JSON before its last brace), so those set it.
         self.max_tokens = max_tokens
         self.extra_body = dict(extra_body or {})
 
@@ -121,10 +122,11 @@ class OpenAIChat(_HTTPChat):
         body: dict[str, object] = {
             "model": self.name,
             "temperature": 0,
-            "max_tokens": self.max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             **self.extra_body,
         }
+        if self.max_tokens is not None:
+            body["max_tokens"] = self.max_tokens
         if json_mode and self.json_object:
             body["response_format"] = {"type": "json_object"}
         data = await self._post("/chat/completions", body)

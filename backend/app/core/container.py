@@ -66,6 +66,7 @@ def _fallback_chat(f: Fallback, timeout: float) -> ChatModel:
         timeout,
         base_url=f.base_url,
         json_object=f.json_mode,
+        max_tokens=f.max_tokens,
         extra_body=f.extra_body,
     )
 

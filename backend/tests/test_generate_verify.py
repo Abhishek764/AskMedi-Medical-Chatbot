@@ -178,13 +178,29 @@ async def test_json_object_on_sends_response_format():
     assert seen["response_format"] == {"type": "json_object"}
 
 
-async def test_request_body_carries_max_tokens():
+async def test_plain_openai_chat_sends_no_max_tokens():
     seen, chat = _body_sent()
     await chat.complete("s", "u")
-    assert seen["max_tokens"] == 1024
+    assert "max_tokens" not in seen  # o-series and gpt-5 models reject it
+
+
+async def test_max_tokens_is_sent_only_when_set():
     seen, chat = _body_sent(max_tokens=77)
     await chat.complete("s", "u")
     assert seen["max_tokens"] == 77
+
+
+async def test_fallback_chats_cap_output_tokens():
+    from app.core.config import Settings
+    from app.core.container import _fallback_chat
+
+    s = Settings(cloudflare_account_id="a", cloudflare_api_token="t", _env_file=None)
+    (f,) = s.fallbacks
+    chat = _fallback_chat(f, 5)
+    assert chat.max_tokens == 1024
+    seen, probe = _body_sent(max_tokens=chat.max_tokens)
+    await probe.complete("s", "u")
+    assert seen["max_tokens"] == 1024
 
 
 async def test_extra_body_is_merged_into_the_request():
@@ -298,3 +314,31 @@ async def test_chain_moves_on_from_corrupt_json_to_next_model():
     gen = LLMGenerator(FallbackChat(_FakeChat(CORRUPT, name="cf"), _FakeChat(good, name="or")))
     d = await gen.generate("how is dengue spread", [DENGUE], role="public")
     assert not d.notes and d.model == "or" and d.sentences[0].refs == ["c1"]
+
+
+def test_fallback_repr_hides_the_api_key():
+    from app.core.config import Settings
+
+    s = Settings(openrouter_api_key="sk-or-secret", _env_file=None)
+    assert "sk-or-secret" not in repr(s.fallbacks) and "api_key" not in repr(s.fallbacks[0])
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["http://api.example.com/v1", "ftp://x", "api.groq.com/openai/v1", "http://localhost.evil.com"],
+)
+def test_compat_base_url_must_be_https(url):
+    from app.core.config import Settings
+
+    with pytest.raises(ValueError, match="COMPAT_BASE_URL"):
+        Settings(compat_base_url=url, _env_file=None)
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["https://api.groq.com/openai/v1", "http://localhost:8080/v1", "http://127.0.0.1:1234/v1"],
+)
+def test_compat_base_url_accepts_https_and_local_http(url):
+    from app.core.config import Settings
+
+    assert Settings(compat_base_url=url, _env_file=None).compat_base_url == url
