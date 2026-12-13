@@ -430,7 +430,8 @@ def _rail_text(raw: str, standalone: str) -> str:
     """What the NeMo rails judge. The standalone rewrite stands in for the raw text only while
     it still contains it verbatim, so anything the user typed, an injection included, reaches
     the rail; otherwise the rail sees the raw text, as it does with no history."""
-    return standalone if raw.strip() in standalone else raw
+    raw = raw.strip()
+    return standalone if raw and raw in standalone else raw
 
 
 def _symptom(state: TriageState):  # noqa: ANN202

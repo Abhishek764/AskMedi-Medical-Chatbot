@@ -540,3 +540,12 @@ async def test_dosing_after_an_answer_is_refused(app, client, indexed):  # noqa:
     reasons = [(e, d.get("reason")) for e, d in results[1]]
     assert ("refusal", "dosing") in reasons
     assert len(rails.inputs) == 1  # the builtin guard ruled on the raw text; no rail call
+
+
+def test_blank_text_is_never_swapped_for_a_rewrite():
+    from app.rag.pipeline import _rail_text
+
+    assert _rail_text("   ", "tell me more (about: dengue)") == ""
+    assert _rail_text("tell me more", "tell me more (about: dengue)") == (
+        "tell me more (about: dengue)"
+    )
