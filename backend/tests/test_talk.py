@@ -174,15 +174,15 @@ def test_kept_talk_neither_raises_nor_lowers_the_kept_ratio():
 @pytest.mark.parametrize(
     "form",
     [
-        "Great question about dengue.",
+        "Great question.",
         "Happy to explain.",
         "I hope that helps.",
-        "Let me know if you have other questions.",
+        "Let me know if there are other questions.",
     ],
 )
-def test_the_talk_forms_the_prompt_allows_pass_the_check(form: str):
+def test_the_talk_forms_the_prompt_allows_are_kept_by_the_verifier(form: str):
     from app.rag.generate import SYSTEM_PROMPT
 
-    echo, terms = vocabulary(ASKED), vocabulary([PASSAGE.parent_text])
-    assert check_talk(form, echo=echo, passage_terms=terms) is None
-    assert form.replace("dengue", "<topic>") in SYSTEM_PROMPT
+    assert form in SYSTEM_PROMPT
+    v = run([talk(form), FACT] if form[0] in "GH" else [FACT, talk(form)])
+    assert v.ok and not v.dropped and "talk" in kinds(v)
