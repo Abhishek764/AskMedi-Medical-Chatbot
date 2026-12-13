@@ -297,3 +297,113 @@ def test_any_one_fallback_can_back_the_rails(settings, keys):
     s = settings.model_copy(update={"guardrails_provider": "nemo", **keys})
     Settings(**{**s.model_dump(), "_env_file": None})  # validation accepts a fallback alone
     assert _judge_llm(s).model_name  # a bare judge, no gemini/openai needed
+
+
+# --- per-judge budget: a capped judge must not eat the whole rail timeout ---------------
+
+
+def test_judges_do_not_retry_and_share_the_rail_budget(settings):
+    pytest.importorskip("langchain_openai")
+    from app.guards.nemo import _judges
+
+    assert settings.guardrails_timeout_seconds == 12.0
+    s = settings.model_copy(update={"gemini_api_key": "g", **FALLBACKS})  # 4 judges
+    judges = _judges(s)
+    assert {j.max_retries for j in judges} == {0}
+    assert {j.request_timeout for j in judges} == {3.0}  # max(3, 12 / 4)
+    solo = _judges(settings.model_copy(update={"gemini_api_key": "g"}))
+    assert solo[0].request_timeout == 12.0
+
+
+def _mock_openai(monkeypatch, handler):
+    """Route every ChatOpenAI judge through an in-process transport (no network)."""
+    import httpx
+    import langchain_openai
+
+    real = langchain_openai.ChatOpenAI
+
+    class Mocked(real):
+        def __init__(self, **kw):
+            super().__init__(
+                http_async_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)), **kw
+            )
+
+    monkeypatch.setattr(langchain_openai, "ChatOpenAI", Mocked)
+
+
+def _completion(text: str):
+    import httpx
+
+    return httpx.Response(
+        200,
+        json={
+            "id": "x",
+            "object": "chat.completion",
+            "created": 0,
+            "model": "m",
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {"role": "assistant", "content": text},
+                }
+            ],
+        },
+    )
+
+
+async def test_a_429_with_retry_after_moves_on_at_once(monkeypatch, settings):
+    """Gemini says 429 + Retry-After: 30; the SDK must not sleep on it, Cloudflare answers."""
+    import httpx
+
+    pytest.importorskip("langchain_openai")
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        if request.url.host == "generativelanguage.googleapis.com":
+            return httpx.Response(429, headers={"retry-after": "30"}, json={"error": "quota"})
+        return _completion("Yes")
+
+    _mock_openai(monkeypatch, handler)
+    s = settings.model_copy(
+        update={
+            "gemini_api_key": "g",
+            "cloudflare_account_id": "a",
+            "cloudflare_api_token": "t",
+            "guardrails_config_dir": str(_GUARD_DIR),
+            "guardrails_timeout_seconds": 5.0,
+            "env": "test",
+        }
+    )
+    verdict = await NemoRails(s).check_input("anything")
+    assert verdict.error is None and verdict.blocked is True
+    assert calls == ["generativelanguage.googleapis.com", "api.cloudflare.com"]
+
+
+async def test_a_timed_out_judge_is_not_retried_and_the_next_one_answers(monkeypatch, settings):
+    """A judge that times out costs one attempt of its own share, then Cloudflare answers."""
+    import httpx
+
+    pytest.importorskip("langchain_openai")
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        if request.url.host == "generativelanguage.googleapis.com":
+            raise httpx.ReadTimeout("slow", request=request)
+        return _completion("Yes")
+
+    _mock_openai(monkeypatch, handler)
+    s = settings.model_copy(
+        update={
+            "gemini_api_key": "g",
+            "cloudflare_account_id": "a",
+            "cloudflare_api_token": "t",
+            "guardrails_config_dir": str(_GUARD_DIR),
+            "env": "test",
+        }
+    )
+    verdict = await NemoRails(s).check_input("anything")
+    assert verdict.error is None and verdict.blocked is True
+    assert calls == ["generativelanguage.googleapis.com", "api.cloudflare.com"]

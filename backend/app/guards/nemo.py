@@ -27,6 +27,7 @@ from app.core.metrics import RAIL_CHECKS
 
 logger = logging.getLogger("askmedi.rails")
 GEMINI_OPENAI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+MIN_JUDGE_TIMEOUT = 3.0
 
 
 @dataclass(frozen=True)
@@ -54,7 +55,11 @@ def _judges(settings: Settings) -> list[Any]:
     """
     from langchain_openai import ChatOpenAI
 
-    common: dict[str, Any] = {"temperature": 0, "max_retries": 1, "timeout": 15}
+    # No SDK retry: it would honour a 429's Retry-After (up to 60s) and eat the whole rail
+    # budget before the next judge is tried. Each judge gets an equal share of that budget.
+    count = bool(settings.openai_api_key) + bool(settings.gemini_api_key) + len(settings.fallbacks)
+    per_judge = max(MIN_JUDGE_TIMEOUT, settings.guardrails_timeout_seconds / max(count, 1))
+    common: dict[str, Any] = {"temperature": 0, "max_retries": 0, "timeout": per_judge}
     judges: list[Any] = []
     if settings.openai_api_key:
         model = settings.guardrails_model or settings.openai_model
