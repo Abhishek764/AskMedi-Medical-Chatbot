@@ -132,13 +132,21 @@ async def test_genuine_no_answer_is_not_overridden():
     assert draft.insufficient and draft.model == "honest"
 
 
-# --- OpenAI-compatible fallback (Groq, Cloudflare, xAI, ...) --------------------------------
+# --- Free OpenAI-compatible fallbacks: Cloudflare, OpenRouter, COMPAT_* ----------------------
 
+CLOUDFLARE = {"cloudflare_account_id": "acct", "cloudflare_api_token": "cf-token"}
+OPENROUTER = {"openrouter_api_key": "or-key"}
 COMPAT = {
     "compat_base_url": "https://compat.example/openai/v1",
     "compat_api_key": "ck",
     "compat_model": "compat-70b",
 }
+CF_URL = "https://api.cloudflare.com/client/v4/accounts/acct/ai/v1/chat/completions"
+OR_URL = "https://openrouter.ai/api/v1/chat/completions"
+ANSWER = (
+    '{"insufficient": false, "sentences": [{"text": "Dengue causes fever.", "citations": ["c1"]}]}'
+)
+PASSAGE = Retrieved("c1", "p", "d", "Dengue causes fever.", 0.9, {}, "Dengue causes fever.")
 
 
 def _mock(chat, handler) -> None:
@@ -149,55 +157,116 @@ def _mock(chat, handler) -> None:
     )
 
 
+def _quota(req):
+    return httpx.Response(429, json={"error": {"message": "quota"}})
+
+
+async def test_gemini_and_cloudflare_429_answer_from_openrouter():
+    seen: list[httpx.Request] = []
+
+    def openrouter(req):
+        seen.append(req)
+        return httpx.Response(200, json={"choices": [{"message": {"content": ANSWER}}]})
+
+    gen = build_generator(
+        settings(llm_provider="gemini", gemini_api_key="g", **CLOUDFLARE, **OPENROUTER, **COMPAT)
+    )
+    gemini_chat, cf_chat, or_chat, _compat = gen.primary.chat.models
+    _mock(gemini_chat, _quota)
+    _mock(cf_chat, _quota)
+    _mock(or_chat, openrouter)
+
+    draft = await gen.generate("dengue", [PASSAGE], role="public")
+
+    assert draft.notes == []  # no llm_error, no fell_back_to_extractive
+    assert [s.text for s in draft.sentences] == ["Dengue causes fever."]
+    (req,) = seen
+    assert str(req.url) == OR_URL
+    assert req.headers["authorization"] == "Bearer or-key"
+    assert json.loads(req.content)["model"] == "nvidia/nemotron-3-ultra-550b-a55b:free"
+
+
+async def test_cloudflare_answers_before_openrouter_with_its_url_token_and_model():
+    seen: list[httpx.Request] = []
+
+    def cloudflare(req):
+        seen.append(req)
+        return httpx.Response(200, json={"choices": [{"message": {"content": ANSWER}}]})
+
+    gen = build_generator(settings(gemini_api_key="g", **CLOUDFLARE, **OPENROUTER))
+    gemini_chat, cf_chat, or_chat = gen.primary.chat.models
+    _mock(gemini_chat, _quota)
+    _mock(cf_chat, cloudflare)
+    _mock(or_chat, lambda req: pytest.fail("openrouter must not be called"))
+
+    draft = await gen.generate("dengue", [PASSAGE], role="public")
+
+    assert draft.notes == []
+    (req,) = seen
+    assert str(req.url) == CF_URL
+    assert req.headers["authorization"] == "Bearer cf-token"
+    assert json.loads(req.content)["model"] == "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+
 async def test_gemini_429_answers_from_compat_not_extractive():
     seen: list[httpx.Request] = []
-    answer = '{"insufficient": false, "sentences": [{"text": "Dengue causes fever.", "citations": ["c1"]}]}'
-
-    def gemini(req):
-        return httpx.Response(429, json={"error": {"message": "quota"}})
 
     def compat(req):
         seen.append(req)
-        return httpx.Response(200, json={"choices": [{"message": {"content": answer}}]})
+        return httpx.Response(200, json={"choices": [{"message": {"content": ANSWER}}]})
 
     gen = build_generator(settings(llm_provider="gemini", gemini_api_key="g", **COMPAT))
     gemini_chat, compat_chat = gen.primary.chat.models
-    _mock(gemini_chat, gemini)
+    _mock(gemini_chat, _quota)
     _mock(compat_chat, compat)
-    passage = Retrieved("c1", "p", "d", "Dengue causes fever.", 0.9, {}, "Dengue causes fever.")
 
-    draft = await gen.generate("dengue", [passage], role="public")
+    draft = await gen.generate("dengue", [PASSAGE], role="public")
 
-    assert draft.notes == []  # no llm_error, no fell_back_to_extractive
-    assert len(seen) == 1
-    assert [s.text for s in draft.sentences] == ["Dengue causes fever."]
-    assert str(seen[0].url) == "https://compat.example/openai/v1/chat/completions"
-    assert seen[0].headers["authorization"] == "Bearer ck"
-    assert json.loads(seen[0].content)["model"] == "compat-70b"
+    assert draft.notes == []
+    (req,) = seen
+    assert str(req.url) == "https://compat.example/openai/v1/chat/completions"
+    assert req.headers["authorization"] == "Bearer ck"
+    assert json.loads(req.content)["model"] == "compat-70b"
 
 
-def test_compat_is_last_for_every_hosted_provider_and_first_when_chosen():
-    keys = {"openai_api_key": "o", "gemini_api_key": "g", "anthropic_api_key": "a", **COMPAT}
+def test_fallbacks_follow_the_keyed_providers_in_a_fixed_order():
+    keys = {"openai_api_key": "o", "gemini_api_key": "g", "anthropic_api_key": "a"}
+    keys |= CLOUDFLARE | OPENROUTER | COMPAT
+    tail = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "nvidia/nemotron-3-ultra-550b-a55b:free"]
+    tail.append("compat-70b")
     for provider in ("auto", "openai", "gemini", "anthropic"):
         chain = llm_chain(settings(llm_provider=provider, **keys))
-        assert [m.name for m in chain][-1] == "compat-70b"
+        assert [m.name for m in chain][-3:] == tail
     chosen = llm_chain(settings(llm_provider="compat", **keys))
-    assert chosen[0].name == "compat-70b"
+    assert [m.name for m in chosen][0] == "compat-70b"
 
 
-def test_ollama_stays_local_even_with_compat_configured():
-    chain = llm_chain(settings(llm_provider="ollama", **COMPAT))
+@pytest.mark.parametrize(
+    "partial",
+    [
+        {"cloudflare_api_token": "t"},  # no account id
+        {"cloudflare_account_id": "acct"},  # no token
+        {"compat_api_key": "ck"},  # no URL or model
+    ],
+)
+def test_partially_configured_fallbacks_are_skipped(partial):
+    chain = llm_chain(settings(gemini_api_key="g", **partial))
+    assert [m.name for m in chain] == ["gemini-3.1-flash-lite"]
+    assert isinstance(
+        build_generator(settings(gemini_api_key="g", **partial)).primary.chat, GeminiChat
+    )
+
+
+def test_ollama_stays_local_even_with_fallbacks_configured():
+    chain = llm_chain(settings(llm_provider="ollama", **COMPAT, **CLOUDFLARE, **OPENROUTER))
     assert [type(m).__name__ for m in chain] == ["OllamaChat"]
 
 
-def test_without_compat_settings_the_chain_is_unchanged():
+def test_without_fallback_settings_the_chain_is_unchanged():
     assert [m.name for m in llm_chain(settings(gemini_api_key="g", openai_api_key="o"))] == [
         "gpt-4o-mini",
         "gemini-3.1-flash-lite",
     ]
-    partial = settings(gemini_api_key="g", compat_api_key="ck")  # no base URL or model
-    assert [m.name for m in llm_chain(partial)] == ["gemini-3.1-flash-lite"]
-    assert isinstance(build_generator(partial).primary.chat, GeminiChat)
 
 
 @pytest.mark.parametrize("missing", ["compat_base_url", "compat_api_key", "compat_model"])

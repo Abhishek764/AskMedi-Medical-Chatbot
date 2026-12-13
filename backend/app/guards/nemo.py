@@ -1,13 +1,13 @@
 """NeMo Guardrails: an LLM-judged second layer on top of the deterministic guards.
 
 Enabled with GUARDRAILS_PROVIDER=nemo (needs `uv sync --extra rails` and an OpenAI or Gemini
-key). Rails and prompts live in backend/guardrails/ (config.yml, prompts.yml):
+key or a fallback). Rails and prompts live in backend/guardrails/ (config.yml, prompts.yml):
 
 - input rail  ("self check input"):  runs after app/guards allowed a message, before retrieval.
 - output rail ("self check output"): runs on the verified answer, before the user sees it.
 
 The deterministic guards always run first, so crisis and emergency handling never depend on
-an LLM. The judge is the first of OpenAI, Gemini and the COMPAT_* endpoint that has a key,
+an LLM. The judge is the first of OpenAI, Gemini, Cloudflare, OpenRouter and COMPAT_* that has a key,
 and the others back it up: a quota error on one retries on the next. If every judge fails or
 the call exceeds GUARDRAILS_TIMEOUT_SECONDS the message passes (fail open, counted in
 askmedi_rail_checks_total{outcome="error"} and logged at WARNING) unless
@@ -47,10 +47,10 @@ class Rails:
 
 
 def _judges(settings: Settings) -> list[Any]:
-    """Judge models in order: OpenAI, Gemini, then the OpenAI-compatible fallback.
+    """Judge models in order: OpenAI, Gemini, then the fallbacks (Cloudflare, OpenRouter, COMPAT_*).
 
     GUARDRAILS_MODEL names a model of the first judge only; a fallback judge on another vendor
-    would reject it, so it uses its own answer model (COMPAT_GUARDRAILS_MODEL for compat).
+    would reject it, so it uses its own model (COMPAT_GUARDRAILS_MODEL for compat).
     """
     from langchain_openai import ChatOpenAI
 
@@ -69,14 +69,9 @@ def _judges(settings: Settings) -> list[Any]:
                 **common,
             )
         )
-    if settings.compat_base_url and settings.compat_api_key and settings.compat_model:
+    for f in settings.fallbacks:
         judges.append(
-            ChatOpenAI(
-                model=settings.compat_guardrails_model or settings.compat_model,
-                base_url=settings.compat_base_url,
-                api_key=settings.compat_api_key,
-                **common,
-            )
+            ChatOpenAI(model=f.judge_model, base_url=f.base_url, api_key=f.api_key, **common)
         )
     return judges
 
@@ -85,7 +80,8 @@ def _with_fallbacks(judges: list[Any]) -> Any:
     """First judge, retried on the next ones when it errors (a 429 must not fail the rail open)."""
     if not judges:
         raise ValueError(
-            "GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY, GEMINI_API_KEY or COMPAT_*"
+            "GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY, GEMINI_API_KEY or a fallback "
+            "(CLOUDFLARE_*, OPENROUTER_API_KEY, COMPAT_*)"
         )
     first, *rest = judges
     return first.with_fallbacks(rest) if rest else first

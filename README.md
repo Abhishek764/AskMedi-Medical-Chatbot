@@ -137,13 +137,14 @@ Standard Flood Insurance Policy forms (44 CFR Part 61), parsed with their printe
   retraction one by one.
 - **Privacy:** PII is redacted before logs, models and traces. Sentry scrubs request bodies.
   The `/metrics` endpoint needs a token outside dev. No HTTP route grants admin.
-- **LLM fallback:** one OpenAI-compatible provider (`COMPAT_BASE_URL`, `COMPAT_API_KEY`,
-  `COMPAT_MODEL`, optional `COMPAT_GUARDRAILS_MODEL`) is the last fallback for answers and the
-  backup judge for the NeMo rails, so a free-tier Gemini cap does not drop answers to extractive
-  or switch the rails off unnoticed. It works with Groq (`https://api.groq.com/openai/v1`),
-  Cloudflare Workers AI (`https://api.cloudflare.com/client/v4/accounts/<id>/ai/v1`), xAI,
-  Cerebras and OpenRouter. If every judge fails the rail still fails open by default and logs a
-  warning; set `GUARDRAILS_FAIL_CLOSED=true` to refuse instead.
+- **LLM fallback:** after the keyed providers, answers and the NeMo rails judge fall back to
+  Cloudflare Workers AI (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`; [OpenAI-compatible
+  API](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/)), then
+  OpenRouter (`OPENROUTER_API_KEY`; [quickstart](https://openrouter.ai/docs/quickstart)), then one
+  generic endpoint (`COMPAT_BASE_URL`, `COMPAT_API_KEY`, `COMPAT_MODEL`, e.g. Groq or Cerebras).
+  Each is used only when fully set, so a free-tier Gemini cap does not drop answers to extractive
+  or switch the rails off unnoticed. If every judge fails the rail still fails open by default and
+  logs a warning; set `GUARDRAILS_FAIL_CLOSED=true` to refuse instead.
 - **Ops:** Docker, docker-compose, Render blueprint, and GitHub Actions running lint, tests,
   migrations check, dependency audit and the eval gate.
 - **Web:** React 19, TypeScript, Vite and Tailwind. Streamed answers with citation links,

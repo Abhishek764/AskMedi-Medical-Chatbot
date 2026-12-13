@@ -7,7 +7,7 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.auth.email import OutboxEmailSender
-from app.core.config import Settings
+from app.core.config import Fallback, Settings
 from app.core.kv import KV, build_kv
 from app.db.session import build_engine, build_sessionmaker
 from app.guards.nemo import build_rails
@@ -24,18 +24,20 @@ from app.rag.retriever import HybridRetriever
 from app.rag.store import VectorStore
 from app.triage.compose import MedicineCheck
 
+# Keyed providers per LLM_PROVIDER; the fallbacks from Settings.fallbacks follow them.
 PROVIDER_ORDER: dict[str, tuple[str, ...]] = {
-    "auto": ("openai", "gemini", "anthropic", "compat"),
-    "openai": ("openai", "gemini", "anthropic", "compat"),
-    "gemini": ("gemini", "openai", "anthropic", "compat"),
-    "anthropic": ("anthropic", "openai", "gemini", "compat"),
-    "compat": ("compat", "openai", "gemini", "anthropic"),
+    "auto": ("openai", "gemini", "anthropic"),
+    "openai": ("openai", "gemini", "anthropic"),
+    "gemini": ("gemini", "openai", "anthropic"),
+    "anthropic": ("anthropic", "openai", "gemini"),
+    "compat": ("openai", "gemini", "anthropic"),
     "ollama": ("ollama",),  # local on purpose: never falls back to a hosted provider
 }
 
 
 def llm_chain(s: Settings) -> list[ChatModel]:
-    """Models to try, in order: the chosen provider first, then any other provider with a key."""
+    """Models to try, in order: the chosen provider first, then any other provider with a key,
+    then the free fallbacks (Cloudflare, OpenRouter, COMPAT_*)."""
     t = s.llm_timeout_seconds
     makers: dict[str, ChatModel | None] = {
         "openai": OpenAIChat(s.openai_api_key, s.openai_model, t) if s.openai_api_key else None,
@@ -43,14 +45,22 @@ def llm_chain(s: Settings) -> list[ChatModel]:
         "anthropic": AnthropicChat(s.anthropic_api_key, s.anthropic_model, t)
         if s.anthropic_api_key
         else None,
-        "compat": OpenAIChat(s.compat_api_key, s.compat_model, t, base_url=s.compat_base_url)
-        if s.compat_base_url and s.compat_api_key and s.compat_model
-        else None,
         "ollama": OllamaChat(s.ollama_url, s.ollama_model, timeout=t * 4)
         if s.llm_provider == "ollama"
         else None,
     }
-    return [m for name in PROVIDER_ORDER.get(s.llm_provider, ()) if (m := makers[name]) is not None]
+    chain = [
+        m for name in PROVIDER_ORDER.get(s.llm_provider, ()) if (m := makers[name]) is not None
+    ]
+    if s.llm_provider == "ollama":
+        return chain
+    first = [f for f in s.fallbacks if f.name == s.llm_provider]  # LLM_PROVIDER=compat
+    rest = [f for f in s.fallbacks if f not in first]
+    return [_fallback_chat(f, t) for f in first] + chain + [_fallback_chat(f, t) for f in rest]
+
+
+def _fallback_chat(f: Fallback, timeout: float) -> ChatModel:
+    return OpenAIChat(f.api_key, f.model, timeout, base_url=f.base_url)
 
 
 def build_generator(s: Settings) -> Generator:

@@ -10,6 +10,7 @@ whole backend runs with no API keys:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
 
@@ -19,6 +20,21 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 Env = Literal["dev", "test", "staging", "prod"]
 
 _DEV_SECRET = "dev-insecure-secret-change-me-0123456789abcdef"  # noqa: S105
+
+
+@dataclass(frozen=True)
+class Fallback:
+    """One OpenAI-compatible endpoint that backs up the keyed providers (answers and rails)."""
+
+    name: str
+    base_url: str
+    api_key: str
+    model: str
+    judge_model: str  # model for the NeMo rails judge
+
+
+CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
 
 
 class Settings(BaseSettings):
@@ -99,9 +115,15 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.1-flash-lite"
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-haiku-5-5"
-    # One OpenAI-compatible endpoint (Cloudflare Workers AI, Groq, xAI, Cerebras, OpenRouter):
-    # the last fallback for answers and for the rails judge, or the primary with
-    # LLM_PROVIDER=compat. Used only when base URL, key and model are all set.
+    # Free fallbacks after the keyed providers, tried in this order, each used only when fully
+    # set: Cloudflare Workers AI, OpenRouter, then one generic OpenAI-compatible endpoint
+    # (Groq, Cerebras, xAI...). They back up answers and the rails judge; LLM_PROVIDER=compat
+    # makes the generic one the primary.
+    cloudflare_account_id: str | None = None
+    cloudflare_api_token: str | None = None
+    cloudflare_model: str = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    openrouter_api_key: str | None = None
+    openrouter_model: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
     compat_base_url: str | None = None
     compat_api_key: str | None = None
     compat_model: str | None = None
@@ -139,8 +161,43 @@ class Settings(BaseSettings):
     trace_content: bool = False
 
     @property
-    def compat_configured(self) -> bool:
-        return bool(self.compat_base_url and self.compat_api_key and self.compat_model)
+    def fallbacks(self) -> list[Fallback]:
+        """Fully configured fallback endpoints, in the fixed order cloudflare, openrouter, compat."""
+        found: list[Fallback] = []
+        if self.cloudflare_account_id and self.cloudflare_api_token:
+            found.append(
+                Fallback(
+                    "cloudflare",
+                    CLOUDFLARE_URL.format(account_id=self.cloudflare_account_id),
+                    self.cloudflare_api_token,
+                    self.cloudflare_model,
+                    self.cloudflare_model,
+                )
+            )
+        if self.openrouter_api_key:
+            found.append(
+                Fallback(
+                    "openrouter",
+                    OPENROUTER_URL,
+                    self.openrouter_api_key,
+                    self.openrouter_model,
+                    self.openrouter_model,
+                )
+            )
+        if self.compat_base_url and self.compat_api_key and self.compat_model:
+            found.append(
+                Fallback(
+                    "compat",
+                    self.compat_base_url,
+                    self.compat_api_key,
+                    self.compat_model,
+                    self.compat_guardrails_model or self.compat_model,
+                )
+            )
+        return found
+
+    def has_fallback(self, name: str) -> bool:
+        return any(f.name == name for f in self.fallbacks)
 
     @model_validator(mode="after")
     def _check_prod_secrets(self) -> Settings:
@@ -159,15 +216,16 @@ class Settings(BaseSettings):
             raise ValueError("ANTHROPIC_API_KEY required when LLM_PROVIDER=anthropic")
         if self.llm_provider == "gemini" and not self.gemini_api_key:
             raise ValueError("GEMINI_API_KEY required when LLM_PROVIDER=gemini")
-        if self.llm_provider == "compat" and not self.compat_configured:
+        if self.llm_provider == "compat" and not self.has_fallback("compat"):
             raise ValueError(
                 "COMPAT_BASE_URL, COMPAT_API_KEY and COMPAT_MODEL required when LLM_PROVIDER=compat"
             )
         if self.guardrails_provider == "nemo" and not (
-            self.openai_api_key or self.gemini_api_key or self.compat_configured
+            self.openai_api_key or self.gemini_api_key or self.fallbacks
         ):
             raise ValueError(
-                "GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY, GEMINI_API_KEY or COMPAT_* set"
+                "GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY, GEMINI_API_KEY or a fallback "
+                "(CLOUDFLARE_*, OPENROUTER_API_KEY, COMPAT_*)"
             )
         if self.rerank_provider == "cohere" and not self.cohere_api_key:
             raise ValueError("COHERE_API_KEY required when RERANK_PROVIDER=cohere")

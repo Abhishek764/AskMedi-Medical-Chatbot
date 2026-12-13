@@ -203,41 +203,72 @@ async def test_warning_logged_when_every_judge_fails(monkeypatch, settings, capl
     assert "secret" not in caplog.text
 
 
-def test_judge_chain_is_gemini_then_compat_and_plain_without_compat(settings):
+FALLBACKS = {
+    "cloudflare_account_id": "acct",
+    "cloudflare_api_token": "cf-token",
+    "openrouter_api_key": "or-key",
+    "compat_base_url": "https://compat.example/v1",
+    "compat_api_key": "ck",
+    "compat_model": "answer-m",
+    "compat_guardrails_model": "judge-m",
+}
+
+
+def test_judge_chain_is_gemini_cloudflare_openrouter_compat(settings):
     pytest.importorskip("langchain_openai")
-    from app.guards.nemo import _judge_llm
+    from app.guards.nemo import _judge_llm, _judges
 
     gem = settings.model_copy(update={"gemini_api_key": "g"})
     assert _judge_llm(gem).model_name == gem.gemini_model  # a bare ChatOpenAI, as before
 
-    both = gem.model_copy(
-        update={
-            "compat_base_url": "https://compat.example/v1",
-            "compat_api_key": "ck",
-            "compat_model": "answer-m",
-            "compat_guardrails_model": "judge-m",
-            "guardrails_model": "gem-judge",
-        }
-    )
-    judge = _judge_llm(both)
-    assert judge.runnable.model_name == "gem-judge"
-    (fallback,) = judge.fallbacks
-    assert fallback.model_name == "judge-m"
-    assert str(fallback.openai_api_base).startswith("https://compat.example/v1")
+    full = gem.model_copy(update={**FALLBACKS, "guardrails_model": "gem-judge"})
+    first, cf, orr, compat = _judges(full)
+    assert first.model_name == "gem-judge"
+    assert cf.model_name == full.cloudflare_model
+    assert str(cf.openai_api_base) == "https://api.cloudflare.com/client/v4/accounts/acct/ai/v1"
+    assert orr.model_name == full.openrouter_model
+    assert str(orr.openai_api_base) == "https://openrouter.ai/api/v1"
+    assert compat.model_name == "judge-m"
+    assert str(compat.openai_api_base) == "https://compat.example/v1"
+    judge = _judge_llm(full)
+    assert [j.model_name for j in judge.fallbacks] == [
+        full.cloudflare_model,
+        full.openrouter_model,
+        "judge-m",
+    ]
 
 
-def test_compat_alone_can_back_the_rails(settings):
+def test_partial_fallback_config_adds_no_judge(settings):
+    pytest.importorskip("langchain_openai")
+    from app.guards.nemo import _judges
+
     s = settings.model_copy(
-        update={
-            "guardrails_provider": "nemo",
-            "compat_base_url": "https://c.example/v1",
-            "compat_api_key": "ck",
-            "compat_model": "m",
-        }
+        update={"gemini_api_key": "g", "cloudflare_api_token": "t", "compat_api_key": "ck"}
     )
+    assert len(_judges(s)) == 1
+
+
+async def test_third_judge_answers_when_the_first_two_are_rate_limited(monkeypatch, settings):
+    rails = _real_rails(
+        monkeypatch, settings, _fake_judge(None), _fake_judge(None), _fake_judge("Yes")
+    )
+    verdict = await rails.check_input("anything")
+    assert verdict.blocked is True and verdict.error is None and verdict.rail == "self check input"
+
+
+@pytest.mark.parametrize(
+    "keys",
+    [
+        {"cloudflare_account_id": "a", "cloudflare_api_token": "t"},
+        {"openrouter_api_key": "k"},
+        {"compat_base_url": "https://c.example/v1", "compat_api_key": "ck", "compat_model": "m"},
+    ],
+)
+def test_any_one_fallback_can_back_the_rails(settings, keys):
     pytest.importorskip("langchain_openai")
     from app.core.config import Settings
     from app.guards.nemo import _judge_llm
 
-    Settings(**{**s.model_dump(), "_env_file": None})  # validation accepts compat-only
-    assert _judge_llm(s).model_name == "m"
+    s = settings.model_copy(update={"guardrails_provider": "nemo", **keys})
+    Settings(**{**s.model_dump(), "_env_file": None})  # validation accepts a fallback alone
+    assert _judge_llm(s).model_name  # a bare judge, no gemini/openai needed
