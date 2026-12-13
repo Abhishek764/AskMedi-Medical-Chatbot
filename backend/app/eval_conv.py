@@ -362,9 +362,21 @@ def report(data: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+async def _started() -> Container:
+    """Container.startup talks to the vector store once; a DNS blip there is not a result."""
+    for attempt in range(10):
+        container = Container(get_settings())
+        try:
+            await container.startup()
+            return container
+        except Exception as e:
+            print(f"startup attempt {attempt + 1} failed: {type(e).__name__}", flush=True)
+            await asyncio.sleep(10)
+    raise RuntimeError("startup kept failing")
+
+
 async def _main(args: argparse.Namespace) -> None:
-    container = Container(get_settings())
-    await container.startup()
+    container = await _started()
     try:
         data = await run(container, args.limit, Path(args.out))
     finally:
