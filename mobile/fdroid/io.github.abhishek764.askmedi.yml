@@ -1,3 +1,7 @@
+AntiFeatures:
+  NonFreeNet:
+    en-US: Answers are written by a hosted AI language model, called from the AskMedi
+      server. Voice typing downloads its speech model once from Hugging Face.
 Categories:
   - Science & Education
 License: MIT
@@ -5,10 +9,6 @@ AuthorName: Abhishek764
 SourceCode: https://github.com/Abhishek764/AskMedi-Medical-Chatbot
 IssueTracker: https://github.com/Abhishek764/AskMedi-Medical-Chatbot/issues
 Changelog: https://github.com/Abhishek764/AskMedi-Medical-Chatbot/releases
-
-AntiFeatures:
-  NonFreeNet:
-    en-US: Answers are written by a hosted AI language model, called from the AskMedi server. Voice typing downloads its speech model once from Hugging Face.
 
 AutoName: AskMedi
 
@@ -99,7 +99,6 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^mobile-v.*$
-# One APK per CPU type; Flutter numbers them 1000, 2000 and 4000 above the base code.
 VercodeOperation:
   - 1000 + %c
   - 2000 + %c
