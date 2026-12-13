@@ -1,8 +1,11 @@
 // Runs on a real Android device or emulator: loads the real Whisper model through the app's
 // own DeviceModelStore and transcribes a spoken WAV.
 //
-//   adb push speech.wav into the app's files folder (run-as), then
-//   flutter test integration_test/transcribe_test.dart -d <device>
+//   install the app once, copy speech.wav into its files folder (adb push + run-as cp), then
+//   flutter drive --driver=test_driver/integration_test.dart \
+//     --target=integration_test/transcribe_test.dart -d <device>
+// Use flutter drive, not flutter test: flutter test uninstalls the app afterwards, which deletes
+// the WAV and the downloaded model.
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show debugPrint;
