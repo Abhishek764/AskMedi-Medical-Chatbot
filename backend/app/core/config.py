@@ -244,8 +244,9 @@ class Settings(BaseSettings):
             raise ValueError(
                 "COMPAT_BASE_URL, COMPAT_API_KEY and COMPAT_MODEL required when LLM_PROVIDER=compat"
             )
+        hosted_fallbacks = [] if self.llm_provider == "ollama" else self.fallbacks
         if self.guardrails_provider == "nemo" and not (
-            self.openai_api_key or self.gemini_api_key or self.fallbacks
+            self.openai_api_key or self.gemini_api_key or hosted_fallbacks
         ):
             raise ValueError(
                 "GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY, GEMINI_API_KEY or a fallback "

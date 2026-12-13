@@ -342,3 +342,19 @@ def test_compat_base_url_accepts_https_and_local_http(url):
     from app.core.config import Settings
 
     assert Settings(compat_base_url=url, _env_file=None).compat_base_url == url
+
+
+async def test_moving_to_the_next_model_logs_a_warning_without_content(caplog):
+    gen = LLMGenerator(
+        FallbackChat(
+            _FakeChat(fail=True, name="down"),
+            _FakeChat(CORRUPT, name="garbled"),
+            _FakeChat(GOOD_JSON, name="ok"),
+        )
+    )
+    with caplog.at_level("WARNING", logger="askmedi.llm"):
+        d = await gen.generate("my private question", [DENGUE], role="public")
+    assert d.model == "ok"
+    text = caplog.text
+    assert "down" in text and "garbled" in text and "private" not in text
+    assert [r.levelname for r in caplog.records] == ["WARNING"] * 2

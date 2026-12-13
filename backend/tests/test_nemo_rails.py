@@ -407,3 +407,55 @@ async def test_a_timed_out_judge_is_not_retried_and_the_next_one_answers(monkeyp
     verdict = await NemoRails(s).check_input("anything")
     assert verdict.error is None and verdict.blocked is True
     assert calls == ["generativelanguage.googleapis.com", "api.cloudflare.com"]
+
+
+def test_ollama_adds_no_hosted_fallback_judge(settings):
+    pytest.importorskip("langchain_openai")
+    from app.guards.nemo import _judges
+
+    base = {"gemini_api_key": "g", **FALLBACKS}
+    assert len(_judges(settings.model_copy(update=base))) == 4
+    local = settings.model_copy(update={**base, "llm_provider": "ollama"})
+    (only,) = _judges(local)  # the keyed judge as on main, no cloudflare/openrouter/compat
+    assert str(only.openai_api_base).startswith("https://generativelanguage")
+    assert only.request_timeout == 12.0  # budget is shared among the judges actually used
+    only_fallbacks = settings.model_copy(update={**FALLBACKS, "llm_provider": "ollama"})
+    assert _judges(only_fallbacks) == []
+
+
+def test_ollama_with_only_fallback_keys_cannot_enable_nemo(settings):
+    from app.core.config import Settings
+
+    s = settings.model_copy(
+        update={"llm_provider": "ollama", "guardrails_provider": "nemo", **FALLBACKS}
+    )
+    with pytest.raises(ValueError, match="GUARDRAILS_PROVIDER=nemo"):
+        Settings(**{**s.model_dump(), "_env_file": None})
+
+
+async def test_each_failed_judge_is_logged_without_content(monkeypatch, settings, caplog):
+    import httpx
+
+    pytest.importorskip("langchain_openai")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "generativelanguage.googleapis.com":
+            return httpx.Response(429, json={"error": "quota"})
+        return _completion("No")
+
+    _mock_openai(monkeypatch, handler)
+    s = settings.model_copy(
+        update={
+            "gemini_api_key": "g",
+            "cloudflare_account_id": "a",
+            "cloudflare_api_token": "t",
+            "guardrails_config_dir": str(_GUARD_DIR),
+            "env": "test",
+        }
+    )
+    with caplog.at_level("WARNING", logger="askmedi.rails"):
+        verdict = await NemoRails(s).check_input("my secret symptom text")
+    assert verdict.blocked is False and verdict.error is None
+    (rec,) = [r for r in caplog.records if r.name == "askmedi.rails"]
+    assert s.gemini_model in rec.getMessage() and "RateLimitError" in rec.getMessage()
+    assert "secret" not in caplog.text

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -16,6 +17,8 @@ from app.rag.chunking import split_sentences
 from app.rag.llm import ChatModel, LLMError
 from app.rag.rerank import GENERIC
 from app.rag.types import Retrieved
+
+logger = logging.getLogger("askmedi.llm")
 
 
 @dataclass
@@ -120,12 +123,14 @@ class LLMGenerator:
         for model in getattr(self.chat, "models", (self.chat,)):
             try:
                 res = await model.complete(SYSTEM_PROMPT, user)
-            except LLMError:
+            except LLMError as exc:
+                logger.warning("LLM %s failed (%s); trying the next one", model.name, exc)
                 continue
             draft = parse_draft(res.text, model.name)
             draft.tokens_in, draft.tokens_out = res.tokens_in, res.tokens_out
             if "bad_json" not in draft.notes:
                 break
+            logger.warning("LLM %s returned malformed JSON; trying the next one", model.name)
         return draft
 
 

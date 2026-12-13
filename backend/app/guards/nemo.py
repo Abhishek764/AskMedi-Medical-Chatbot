@@ -47,6 +47,19 @@ class Rails:
         raise NotImplementedError
 
 
+def _warn_on_error(model: str) -> Any:
+    """Callback that logs a judge's failure (model and error type only, no content)."""
+    from langchain_core.callbacks import BaseCallbackHandler
+
+    class Warn(BaseCallbackHandler):
+        def on_llm_error(self, error: BaseException, **kwargs: Any) -> None:
+            logger.warning(
+                "NeMo rails judge %s failed (%s); trying the next", model, type(error).__name__
+            )
+
+    return Warn()
+
+
 def _judges(settings: Settings) -> list[Any]:
     """Judge models in order: OpenAI, Gemini, then the fallbacks (Cloudflare, OpenRouter, COMPAT_*).
 
@@ -57,31 +70,35 @@ def _judges(settings: Settings) -> list[Any]:
 
     # No SDK retry: it would honour a 429's Retry-After (up to 60s) and eat the whole rail
     # budget before the next judge is tried. Each judge gets an equal share of that budget.
-    count = bool(settings.openai_api_key) + bool(settings.gemini_api_key) + len(settings.fallbacks)
+    # Ollama is local on purpose: never send its rail text to a hosted fallback.
+    fallbacks = [] if settings.llm_provider == "ollama" else settings.fallbacks
+    count = bool(settings.openai_api_key) + bool(settings.gemini_api_key) + len(fallbacks)
     per_judge = max(MIN_JUDGE_TIMEOUT, settings.guardrails_timeout_seconds / max(count, 1))
     common: dict[str, Any] = {"temperature": 0, "max_retries": 0, "timeout": per_judge}
+
+    def judge(model: str, **kwargs: Any) -> Any:
+        return ChatOpenAI(model=model, callbacks=[_warn_on_error(model)], **common, **kwargs)
+
     judges: list[Any] = []
     if settings.openai_api_key:
         model = settings.guardrails_model or settings.openai_model
-        judges.append(ChatOpenAI(model=model, api_key=settings.openai_api_key, **common))
+        judges.append(judge(model, api_key=settings.openai_api_key))
     if settings.gemini_api_key:
         override = settings.guardrails_model if not judges else None
         judges.append(
-            ChatOpenAI(
-                model=override or settings.gemini_model,
+            judge(
+                override or settings.gemini_model,
                 base_url=GEMINI_OPENAI_URL,
                 api_key=settings.gemini_api_key,
-                **common,
             )
         )
-    for f in settings.fallbacks:
+    for f in fallbacks:
         judges.append(
-            ChatOpenAI(
-                model=f.judge_model,
+            judge(
+                f.judge_model,
                 base_url=f.base_url,
                 api_key=f.api_key,
                 extra_body=dict(f.extra_body) or None,
-                **common,
             )
         )
     return judges
