@@ -188,3 +188,11 @@ async def test_followup_reaches_the_generator_with_assistant_turns(indexed, app,
     assert "[1]" not in seen[1][1].text and "fever" in seen[1][1].text
     thanks = await ask(client, u["auth"], cid, "thanks")
     assert ("refusal", "thanks") in [(e, d.get("reason")) for e, d in thanks]
+
+
+def test_prompt_never_shows_an_inline_citation_example():
+    """A `["c1"]` example made the model write it inside the sentence text, with unescaped
+    quotes, which broke the JSON in 9 of 10 answers and sent them to the extractive fallback."""
+    prompt = SYSTEM_PROMPT.replace("\\\n", "")
+    assert '["c1"]' not in prompt.split("Return JSON only")[0]
+    assert 'in its "citations" array, never inside its "text"' in prompt

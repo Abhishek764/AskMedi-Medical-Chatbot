@@ -91,8 +91,8 @@ keeping the thread. Never take a fact from it, not even from your own earlier an
 2. Answer the question first. Then explain it in your own words, in plain everyday language: \
 paraphrase instead of copying long stretches of a source, and say what a medical term means. \
 Up to about 8 sentences in total.
-3. Each "fact" sentence cites at least one passage id, e.g. ["c1"], and says only what those \
-passages support. Never add a number, name or claim the passages do not contain.
+3. Each "fact" sentence lists at least one passage id (such as c1) in its "citations" array, \
+never inside its "text", and says only what those passages support. Never add a number, name or claim the passages do not contain.
 4. Do not diagnose the user, do not recommend a dose for a person, do not prescribe.
 5. If passages disagree, say the evidence is mixed and cite both.
 6. If the passages do not answer the question, set "insufficient": true and return no sentences. \
