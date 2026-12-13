@@ -243,6 +243,51 @@ def test_parse_draft_genuine_abstain_has_no_note():
     assert d.insufficient and not d.notes
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"insufficient": true, "sentences": []}',
+        '{"insufficient": false, "sentences": []}',
+        '{"sentences": []}',
+        "{}",
+        '{"insufficient": null}',
+        '{"insufficient": false, "sentences": null}',
+    ],
+)
+def test_parse_draft_empty_or_missing_sentences_is_an_abstain(text):
+    d = parse_draft(text, "m")
+    assert d.insufficient and d.sentences == [] and d.notes == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not json",
+        "[]",
+        '{"sentences": "oops"}',
+        '{"insufficient": true, "sentences": {"text": "x"}}',
+        '{"insufficient": true, "sentences": [1]}',
+        '{"insufficient": false, "sentences": [{"text": 5}, {"text": "  "}]}',
+        CORRUPT,
+    ],
+)
+def test_parse_draft_garbled_replies_are_bad_json(text):
+    assert parse_draft(text, "m").notes == ["bad_json"]
+
+
+GOOD_JSON = json.dumps(
+    {"insufficient": False, "sentences": [{"text": "Dengue is spread.", "citations": ["c1"]}]}
+)
+
+
+async def test_a_models_abstain_is_final_not_skipped():
+    gen = LLMGenerator(
+        FallbackChat(_FakeChat('{"sentences": []}', name="a"), _FakeChat(GOOD_JSON, name="b"))
+    )
+    d = await gen.generate("how is dengue spread", [DENGUE], role="public")
+    assert d.insufficient and d.model == "a" and d.notes == []
+
+
 async def test_chain_moves_on_from_corrupt_json_to_next_model():
     good = json.dumps(
         {

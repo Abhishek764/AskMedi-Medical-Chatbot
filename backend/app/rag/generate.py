@@ -160,8 +160,8 @@ def parse_draft(text: str, model: str) -> Draft:
     if not isinstance(data, dict):
         return bad
     raw = data.get("sentences")
-    if raw is None:
-        raw = []
+    if raw is None or raw == []:
+        return Draft([], model, insufficient=True)  # no sentences is an abstain, whatever the flag
     if not isinstance(raw, list):
         return bad
     sentences = []
@@ -172,7 +172,6 @@ def parse_draft(text: str, model: str) -> Draft:
         cites = [str(c) for c in item.get("citations") or [] if isinstance(c, str)]
         if txt:
             sentences.append(DraftSentence(txt, cites))
-    insufficient = bool(data.get("insufficient"))
-    if not sentences and not insufficient:
-        return bad  # claims an answer but has none: a garbled reply, not an abstain
-    return Draft(sentences, model, insufficient=insufficient or not sentences)
+    if not sentences:
+        return bad  # a non-empty list with nothing usable is a garbled reply
+    return Draft(sentences, model, insufficient=bool(data.get("insufficient")))
