@@ -169,3 +169,20 @@ def test_kept_talk_neither_raises_nor_lowers_the_kept_ratio():
     bad = DraftSentence("Dengue is cured by papaya leaf juice.", ["c1"])
     assert run([talk("Happy to explain."), FACT, bad, talk("Hope that helps.")]).ok  # 1 of 2
     assert not run([talk("Happy to explain."), FACT, bad, bad, talk("Hope that helps.")]).ok
+
+
+@pytest.mark.parametrize(
+    "form",
+    [
+        "Great question about dengue.",
+        "Happy to explain.",
+        "I hope that helps.",
+        "Let me know if you have other questions.",
+    ],
+)
+def test_the_talk_forms_the_prompt_allows_pass_the_check(form: str):
+    from app.rag.generate import SYSTEM_PROMPT
+
+    echo, terms = vocabulary(ASKED), vocabulary([PASSAGE.parent_text])
+    assert check_talk(form, echo=echo, passage_terms=terms) is None
+    assert form.replace("dengue", "<topic>") in SYSTEM_PROMPT
