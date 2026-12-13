@@ -205,7 +205,7 @@ async def test_cloudflare_answers_before_openrouter_with_its_url_token_and_model
     (req,) = seen
     assert str(req.url) == CF_URL
     assert req.headers["authorization"] == "Bearer cf-token"
-    assert json.loads(req.content)["model"] == "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    assert json.loads(req.content)["model"] == "@cf/openai/gpt-oss-120b"
 
 
 async def test_gemini_429_answers_from_compat_not_extractive():
@@ -232,7 +232,7 @@ async def test_gemini_429_answers_from_compat_not_extractive():
 def test_fallbacks_follow_the_keyed_providers_in_a_fixed_order():
     keys = {"openai_api_key": "o", "gemini_api_key": "g", "anthropic_api_key": "a"}
     keys |= CLOUDFLARE | OPENROUTER | COMPAT
-    tail = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "nvidia/nemotron-3-ultra-550b-a55b:free"]
+    tail = ["@cf/openai/gpt-oss-120b", "nvidia/nemotron-3-ultra-550b-a55b:free"]
     tail.append("compat-70b")
     for provider in ("auto", "openai", "gemini", "anthropic"):
         chain = llm_chain(settings(llm_provider=provider, **keys))

@@ -125,7 +125,10 @@ class Settings(BaseSettings):
     # makes the generic one the primary.
     cloudflare_account_id: str | None = None
     cloudflare_api_token: str | None = None
-    cloudflare_model: str = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    # answers: gpt-oss-120b returned valid draft JSON 6/6 where llama-3.3-70b managed 4/6 (it
+    # drops the closing brace); llama judges Yes/No well and fast, so it stays the rails judge
+    cloudflare_model: str = "@cf/openai/gpt-oss-120b"
+    cloudflare_guardrails_model: str = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     openrouter_api_key: str | None = None
     openrouter_model: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
     # rails judge model: a small non-reasoning one, since the answer model is too slow to judge
@@ -177,7 +180,7 @@ class Settings(BaseSettings):
                     CLOUDFLARE_URL.format(account_id=self.cloudflare_account_id),
                     self.cloudflare_api_token,
                     self.cloudflare_model,
-                    self.cloudflare_model,
+                    self.cloudflare_guardrails_model,
                     json_mode=False,  # corrupts JSON under response_format; the prompt asks for JSON
                 )
             )

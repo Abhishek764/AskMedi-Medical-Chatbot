@@ -224,7 +224,7 @@ def test_judge_chain_is_gemini_cloudflare_openrouter_compat(settings):
     full = gem.model_copy(update={**FALLBACKS, "guardrails_model": "gem-judge"})
     first, cf, orr, compat = _judges(full)
     assert first.model_name == "gem-judge"
-    assert cf.model_name == full.cloudflare_model
+    assert cf.model_name == full.cloudflare_guardrails_model
     assert str(cf.openai_api_base) == "https://api.cloudflare.com/client/v4/accounts/acct/ai/v1"
     assert orr.model_name == full.openrouter_guardrails_model
     assert str(orr.openai_api_base) == "https://openrouter.ai/api/v1"
@@ -232,7 +232,7 @@ def test_judge_chain_is_gemini_cloudflare_openrouter_compat(settings):
     assert str(compat.openai_api_base) == "https://compat.example/v1"
     judge = _judge_llm(full)
     assert [j.model_name for j in judge.fallbacks] == [
-        full.cloudflare_model,
+        full.cloudflare_guardrails_model,
         full.openrouter_guardrails_model,
         "judge-m",
     ]
@@ -249,6 +249,18 @@ def test_openrouter_judge_is_lightning_with_reasoning_off(settings):
     assert cf.extra_body is None and compat.extra_body is None
     s = s.model_copy(update={"openrouter_guardrails_model": "other/judge:free"})
     assert _judges(s)[2].model_name == "other/judge:free"
+
+
+def test_cloudflare_answers_with_gpt_oss_and_judges_with_llama(settings):
+    pytest.importorskip("langchain_openai")
+    from app.core.container import llm_chain
+    from app.guards.nemo import _judges
+
+    s = settings.model_copy(update={"gemini_api_key": "g", **FALLBACKS})
+    assert "@cf/openai/gpt-oss-120b" in [m.name for m in llm_chain(s)]
+    assert _judges(s)[1].model_name == "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    s = s.model_copy(update={"cloudflare_guardrails_model": "@cf/other/judge"})
+    assert _judges(s)[1].model_name == "@cf/other/judge"
 
 
 def test_partial_fallback_config_adds_no_judge(settings):
