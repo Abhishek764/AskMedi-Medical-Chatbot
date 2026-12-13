@@ -225,10 +225,15 @@ class AnswerPipeline:
             yield done(AnswerRecord("refused", msg, reason, guard_kind=reason))
             return
 
-        # The input rail is an LLM call. Start it now and let it run while we plan, search and
+        # The rewrite is deterministic, so plan first: a bare follow-up ("what about in
+        # children?") is judged by the NeMo rails as the standalone question it means.
+        plan = plan_query(decision.redacted_text, history)
+        rail_text = _rail_text(decision.redacted_text, plan.standalone)
+
+        # The input rail is an LLM call. Start it now and let it run while we search and
         # (below) generate; its verdict is awaited before anything is answered.
         input_rail = (
-            asyncio.ensure_future(self._input_rail(decision.redacted_text, tr))
+            asyncio.ensure_future(self._input_rail(rail_text, tr))
             if self.rails is not None
             else None
         )
@@ -240,8 +245,6 @@ class AnswerPipeline:
             banners.append(Event("banner", {"kind": "emergency", **emergency_payload(ctx.country)}))
         for b in banners:
             yield b
-
-        plan = plan_query(decision.redacted_text, history)
 
         cache_key = self._cache_key(plan.normalised, ctx.role) if not history else None
         if cache_key and self.kv is not None:
@@ -364,7 +367,7 @@ class AnswerPipeline:
         )
         if self.rails is not None:
             with tr.step("nemo_output_rail") as st:
-                verdict = await self.rails.check_output(decision.redacted_text, content)
+                verdict = await self.rails.check_output(rail_text, content)
                 st.set(blocked=verdict.blocked, rail=verdict.rail, error=verdict.error)
             if verdict.blocked:
                 msg = REFUSALS["rail_output"]
@@ -421,6 +424,13 @@ class AnswerPipeline:
     def _cache_key(self, normalised: str, role: str) -> str:
         h = hashlib.sha256(f"{self.corpus_tag}|{role}|{normalised}".encode()).hexdigest()
         return f"ans:{h}"
+
+
+def _rail_text(raw: str, standalone: str) -> str:
+    """What the NeMo rails judge. The standalone rewrite stands in for the raw text only while
+    it still contains it verbatim, so anything the user typed, an injection included, reaches
+    the rail; otherwise the rail sees the raw text, as it does with no history."""
+    return standalone if raw.strip() in standalone else raw
 
 
 def _symptom(state: TriageState):  # noqa: ANN202
