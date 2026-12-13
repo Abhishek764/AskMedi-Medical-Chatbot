@@ -149,3 +149,212 @@ async def test_malformed_llm_response_becomes_llm_error():
     )
     with pytest.raises(LLMError):
         await chat.complete("s", "u")
+
+
+CORRUPT = '{"insufficient":false, "sentences":":[{"}'
+
+
+def _body_sent(**kw) -> dict:
+    seen: dict = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(req.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    chat = OpenAIChat("k", "m", **kw)
+    chat._client = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="https://x")
+    return seen, chat
+
+
+async def test_json_object_off_never_sends_response_format():
+    seen, chat = _body_sent(json_object=False)
+    await chat.complete("s", "u", json_mode=True)
+    assert "response_format" not in seen
+
+
+async def test_json_object_on_sends_response_format():
+    seen, chat = _body_sent()
+    await chat.complete("s", "u")
+    assert seen["response_format"] == {"type": "json_object"}
+
+
+async def test_plain_openai_chat_sends_no_max_tokens():
+    seen, chat = _body_sent()
+    await chat.complete("s", "u")
+    assert "max_tokens" not in seen  # o-series and gpt-5 models reject it
+
+
+async def test_max_tokens_is_sent_only_when_set():
+    seen, chat = _body_sent(max_tokens=77)
+    await chat.complete("s", "u")
+    assert seen["max_tokens"] == 77
+
+
+async def test_fallback_chats_cap_output_tokens():
+    from app.core.config import Settings
+    from app.core.container import _fallback_chat
+
+    s = Settings(cloudflare_account_id="a", cloudflare_api_token="t", _env_file=None)
+    (f,) = s.fallbacks
+    chat = _fallback_chat(f, 5)
+    assert chat.max_tokens == 1024
+    seen, probe = _body_sent(max_tokens=chat.max_tokens)
+    await probe.complete("s", "u")
+    assert seen["max_tokens"] == 1024
+
+
+async def test_extra_body_is_merged_into_the_request():
+    seen, chat = _body_sent(extra_body={"reasoning": {"enabled": False}})
+    await chat.complete("s", "u")
+    assert seen["reasoning"] == {"enabled": False}
+
+
+async def test_fallback_chats_send_reasoning_off_only_for_openrouter():
+    from app.core.config import Settings
+    from app.core.container import _fallback_chat
+
+    s = Settings(
+        cloudflare_account_id="a", cloudflare_api_token="t", openrouter_api_key="k", _env_file=None
+    )
+    sent = {}
+    for f in s.fallbacks:
+        seen, chat = _body_sent()
+        real = _fallback_chat(f, 5)
+        chat.extra_body = real.extra_body
+        await chat.complete("s", "u")
+        sent[f.name] = seen
+    assert sent["openrouter"]["reasoning"] == {"enabled": False}
+    assert "reasoning" not in sent["cloudflare"]
+
+
+def test_fallback_table_sets_json_mode_per_vendor():
+    from app.core.config import Settings
+
+    s = Settings(
+        cloudflare_account_id="a",
+        cloudflare_api_token="t",
+        openrouter_api_key="k",
+        compat_base_url="https://c",
+        compat_api_key="k",
+        compat_model="m",
+        _env_file=None,
+    )
+    assert {f.name: f.json_mode for f in s.fallbacks} == {
+        "cloudflare": False,
+        "openrouter": True,
+        "compat": True,
+    }
+
+
+def test_parse_draft_flags_corrupt_json_as_bad_json():
+    assert parse_draft(CORRUPT, "m").notes == ["bad_json"]
+    assert parse_draft('{"insufficient": false, "sentences": "oops"}', "m").notes == ["bad_json"]
+    assert parse_draft('{"insufficient": false, "sentences": [1, {"x": 2}]}', "m").notes == [
+        "bad_json"
+    ]
+
+
+def test_parse_draft_genuine_abstain_has_no_note():
+    d = parse_draft('{"insufficient": true, "sentences": []}', "m")
+    assert d.insufficient and not d.notes
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"insufficient": true, "sentences": []}',
+        '{"insufficient": false, "sentences": []}',
+        '{"sentences": []}',
+        "{}",
+        '{"insufficient": null}',
+        '{"insufficient": false, "sentences": null}',
+    ],
+)
+def test_parse_draft_empty_or_missing_sentences_is_an_abstain(text):
+    d = parse_draft(text, "m")
+    assert d.insufficient and d.sentences == [] and d.notes == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not json",
+        "[]",
+        '{"sentences": "oops"}',
+        '{"insufficient": true, "sentences": {"text": "x"}}',
+        '{"insufficient": true, "sentences": [1]}',
+        '{"insufficient": false, "sentences": [{"text": 5}, {"text": "  "}]}',
+        CORRUPT,
+    ],
+)
+def test_parse_draft_garbled_replies_are_bad_json(text):
+    assert parse_draft(text, "m").notes == ["bad_json"]
+
+
+GOOD_JSON = json.dumps(
+    {"insufficient": False, "sentences": [{"text": "Dengue is spread.", "citations": ["c1"]}]}
+)
+
+
+async def test_a_models_abstain_is_final_not_skipped():
+    gen = LLMGenerator(
+        FallbackChat(_FakeChat('{"sentences": []}', name="a"), _FakeChat(GOOD_JSON, name="b"))
+    )
+    d = await gen.generate("how is dengue spread", [DENGUE], role="public")
+    assert d.insufficient and d.model == "a" and d.notes == []
+
+
+async def test_chain_moves_on_from_corrupt_json_to_next_model():
+    good = json.dumps(
+        {
+            "insufficient": False,
+            "sentences": [{"text": "Dengue is spread by Aedes mosquitoes.", "citations": ["c1"]}],
+        }
+    )
+    gen = LLMGenerator(FallbackChat(_FakeChat(CORRUPT, name="cf"), _FakeChat(good, name="or")))
+    d = await gen.generate("how is dengue spread", [DENGUE], role="public")
+    assert not d.notes and d.model == "or" and d.sentences[0].refs == ["c1"]
+
+
+def test_fallback_repr_hides_the_api_key():
+    from app.core.config import Settings
+
+    s = Settings(openrouter_api_key="sk-or-secret", _env_file=None)
+    assert "sk-or-secret" not in repr(s.fallbacks) and "api_key" not in repr(s.fallbacks[0])
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["http://api.example.com/v1", "ftp://x", "api.groq.com/openai/v1", "http://localhost.evil.com"],
+)
+def test_compat_base_url_must_be_https(url):
+    from app.core.config import Settings
+
+    with pytest.raises(ValueError, match="COMPAT_BASE_URL"):
+        Settings(compat_base_url=url, _env_file=None)
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["https://api.groq.com/openai/v1", "http://localhost:8080/v1", "http://127.0.0.1:1234/v1"],
+)
+def test_compat_base_url_accepts_https_and_local_http(url):
+    from app.core.config import Settings
+
+    assert Settings(compat_base_url=url, _env_file=None).compat_base_url == url
+
+
+async def test_moving_to_the_next_model_logs_a_warning_without_content(caplog):
+    gen = LLMGenerator(
+        FallbackChat(
+            _FakeChat(fail=True, name="down"),
+            _FakeChat(CORRUPT, name="garbled"),
+            _FakeChat(GOOD_JSON, name="ok"),
+        )
+    )
+    with caplog.at_level("WARNING", logger="askmedi.llm"):
+        d = await gen.generate("my private question", [DENGUE], role="public")
+    assert d.model == "ok"
+    text = caplog.text
+    assert "down" in text and "garbled" in text and "private" not in text
+    assert [r.levelname for r in caplog.records] == ["WARNING"] * 2

@@ -10,8 +10,11 @@ whole backend runs with no API keys:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -19,6 +22,33 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 Env = Literal["dev", "test", "staging", "prod"]
 
 _DEV_SECRET = "dev-insecure-secret-change-me-0123456789abcdef"  # noqa: S105
+
+
+@dataclass(frozen=True)
+class Fallback:
+    """One OpenAI-compatible endpoint that backs up the keyed providers (answers and rails)."""
+
+    name: str
+    base_url: str
+    api_key: str = field(repr=False)
+    model: str
+    judge_model: str  # model for the NeMo rails judge
+    max_tokens: int = 1024  # these endpoints cap output low by default
+    json_mode: bool = True  # False: the endpoint garbles replies under response_format
+    # Merged into every request body (answers and judge), e.g. to switch reasoning off.
+    extra_body: Mapping[str, object] = field(default_factory=dict)
+
+
+def _safe_url(url: str) -> bool:
+    """https always; plain http only for a local server, so the API key never travels in clear."""
+    parts = urlsplit(url)
+    return parts.scheme == "https" or (
+        parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1")
+    )
+
+
+CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
 
 
 class Settings(BaseSettings):
@@ -89,7 +119,9 @@ class Settings(BaseSettings):
     # Generation. "auto": the first provider with a key, in the order OpenAI, Gemini, Claude,
     # the others as fallbacks; no key at all -> extractive (free, no model). Whatever the
     # provider, if every model fails the answer falls back to extractive.
-    llm_provider: Literal["auto", "extractive", "ollama", "openai", "gemini", "anthropic"] = "auto"
+    llm_provider: Literal[
+        "auto", "extractive", "ollama", "openai", "gemini", "anthropic", "compat"
+    ] = "auto"
     llm_timeout_seconds: float = 30.0
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o-mini"
@@ -97,6 +129,24 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.1-flash-lite"
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-haiku-5-5"
+    # Free fallbacks after the keyed providers, tried in this order, each used only when fully
+    # set: Cloudflare Workers AI, OpenRouter, then one generic OpenAI-compatible endpoint
+    # (Groq, Cerebras, xAI...). They back up answers and the rails judge; LLM_PROVIDER=compat
+    # makes the generic one the primary.
+    cloudflare_account_id: str | None = None
+    cloudflare_api_token: str | None = None
+    # answers: gpt-oss-120b returned valid draft JSON 6/6 where llama-3.3-70b managed 4/6 (it
+    # drops the closing brace); llama judges Yes/No well and fast, so it stays the rails judge
+    cloudflare_model: str = "@cf/openai/gpt-oss-120b"
+    cloudflare_guardrails_model: str = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    openrouter_api_key: str | None = None
+    openrouter_model: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
+    # rails judge model: a small non-reasoning one, since the answer model is too slow to judge
+    openrouter_guardrails_model: str = "nvidia/nemotron-3.5-lightning:free"
+    compat_base_url: str | None = None
+    compat_api_key: str | None = None
+    compat_model: str | None = None
+    compat_guardrails_model: str | None = None  # rails judge model; empty = COMPAT_MODEL
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1:8b"
     cohere_api_key: str | None = None
@@ -107,7 +157,7 @@ class Settings(BaseSettings):
     # (needs `uv sync --extra rails`; config in backend/guardrails/).
     guardrails_provider: Literal["builtin", "nemo"] = "builtin"
     guardrails_config_dir: str = "./guardrails"
-    guardrails_timeout_seconds: float = 8.0
+    guardrails_timeout_seconds: float = 12.0
     # Judge model for the rails; empty = the answer model. A different model spreads free-tier
     # load (quotas are per model) so rails don't compete with answer writing.
     guardrails_model: str | None = None
@@ -129,6 +179,48 @@ class Settings(BaseSettings):
     langsmith_project: str = "askmedi"
     trace_content: bool = False
 
+    @property
+    def fallbacks(self) -> list[Fallback]:
+        """Fully configured fallback endpoints, in the fixed order cloudflare, openrouter, compat."""
+        found: list[Fallback] = []
+        if self.cloudflare_account_id and self.cloudflare_api_token:
+            found.append(
+                Fallback(
+                    "cloudflare",
+                    CLOUDFLARE_URL.format(account_id=self.cloudflare_account_id),
+                    self.cloudflare_api_token,
+                    self.cloudflare_model,
+                    self.cloudflare_guardrails_model,
+                    json_mode=False,  # corrupts JSON under response_format; the prompt asks for JSON
+                )
+            )
+        if self.openrouter_api_key:
+            found.append(
+                Fallback(
+                    "openrouter",
+                    OPENROUTER_URL,
+                    self.openrouter_api_key,
+                    self.openrouter_model,
+                    self.openrouter_guardrails_model,
+                    # Free nvidia models reason by default and time out the rails judge.
+                    extra_body={"reasoning": {"enabled": False}},
+                )
+            )
+        if self.compat_base_url and self.compat_api_key and self.compat_model:
+            found.append(
+                Fallback(
+                    "compat",
+                    self.compat_base_url,
+                    self.compat_api_key,
+                    self.compat_model,
+                    self.compat_guardrails_model or self.compat_model,
+                )
+            )
+        return found
+
+    def has_fallback(self, name: str) -> bool:
+        return any(f.name == name for f in self.fallbacks)
+
     @model_validator(mode="after")
     def _check_prod_secrets(self) -> Settings:
         if self.env in ("staging", "prod"):
@@ -146,8 +238,20 @@ class Settings(BaseSettings):
             raise ValueError("ANTHROPIC_API_KEY required when LLM_PROVIDER=anthropic")
         if self.llm_provider == "gemini" and not self.gemini_api_key:
             raise ValueError("GEMINI_API_KEY required when LLM_PROVIDER=gemini")
-        if self.guardrails_provider == "nemo" and not (self.openai_api_key or self.gemini_api_key):
-            raise ValueError("GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY or GEMINI_API_KEY")
+        if self.compat_base_url and not _safe_url(self.compat_base_url):
+            raise ValueError("COMPAT_BASE_URL must be https:// (http:// only for localhost)")
+        if self.llm_provider == "compat" and not self.has_fallback("compat"):
+            raise ValueError(
+                "COMPAT_BASE_URL, COMPAT_API_KEY and COMPAT_MODEL required when LLM_PROVIDER=compat"
+            )
+        hosted_fallbacks = [] if self.llm_provider == "ollama" else self.fallbacks
+        if self.guardrails_provider == "nemo" and not (
+            self.openai_api_key or self.gemini_api_key or hosted_fallbacks
+        ):
+            raise ValueError(
+                "GUARDRAILS_PROVIDER=nemo needs OPENAI_API_KEY, GEMINI_API_KEY or a fallback "
+                "(CLOUDFLARE_*, OPENROUTER_API_KEY, COMPAT_*)"
+            )
         if self.rerank_provider == "cohere" and not self.cohere_api_key:
             raise ValueError("COHERE_API_KEY required when RERANK_PROVIDER=cohere")
         return self

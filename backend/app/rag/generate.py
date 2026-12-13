@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -16,6 +17,8 @@ from app.rag.chunking import split_sentences
 from app.rag.llm import ChatModel, LLMError
 from app.rag.rerank import GENERIC
 from app.rag.types import Retrieved
+
+logger = logging.getLogger("askmedi.llm")
 
 
 @dataclass
@@ -114,14 +117,20 @@ class LLMGenerator:
             await close()
 
     async def generate(self, question: str, passages: list[Retrieved], *, role: str) -> Draft:
-        try:
-            res = await self.chat.complete(
-                SYSTEM_PROMPT, build_user_prompt(question, passages, role)
-            )
-        except LLMError:
-            return Draft([], self.name, insufficient=True, notes=["llm_error"])
-        draft = parse_draft(res.text, self.name)
-        draft.tokens_in, draft.tokens_out = res.tokens_in, res.tokens_out
+        user = build_user_prompt(question, passages, role)
+        draft = Draft([], self.name, insufficient=True, notes=["llm_error"])
+        # A model that errors or returns malformed JSON hands over to the next in the chain.
+        for model in getattr(self.chat, "models", (self.chat,)):
+            try:
+                res = await model.complete(SYSTEM_PROMPT, user)
+            except LLMError as exc:
+                logger.warning("LLM %s failed (%s); trying the next one", model.name, exc)
+                continue
+            draft = parse_draft(res.text, model.name)
+            draft.tokens_in, draft.tokens_out = res.tokens_in, res.tokens_out
+            if "bad_json" not in draft.notes:
+                break
+            logger.warning("LLM %s returned malformed JSON; trying the next one", model.name)
         return draft
 
 
@@ -148,18 +157,26 @@ class ResilientGenerator:
 
 
 def parse_draft(text: str, model: str) -> Draft:
+    bad = Draft([], model, insufficient=True, notes=["bad_json"])
     try:
         data = json.loads(text)
     except json.JSONDecodeError:
-        return Draft([], model, insufficient=True, notes=["bad_json"])
+        return bad
     if not isinstance(data, dict):
-        return Draft([], model, insufficient=True, notes=["bad_json"])
+        return bad
+    raw = data.get("sentences")
+    if raw is None or raw == []:
+        return Draft([], model, insufficient=True)  # no sentences is an abstain, whatever the flag
+    if not isinstance(raw, list):
+        return bad
     sentences = []
-    for item in data.get("sentences") or []:
-        if not isinstance(item, dict):
+    for item in raw:
+        if not isinstance(item, dict) or not isinstance(item.get("text"), str):
             continue
-        txt = str(item.get("text", "")).strip()
+        txt = item["text"].strip()
         cites = [str(c) for c in item.get("citations") or [] if isinstance(c, str)]
         if txt:
             sentences.append(DraftSentence(txt, cites))
-    return Draft(sentences, model, insufficient=bool(data.get("insufficient")) or not sentences)
+    if not sentences:
+        return bad  # a non-empty list with nothing usable is a garbled reply
+    return Draft(sentences, model, insufficient=bool(data.get("insufficient")))

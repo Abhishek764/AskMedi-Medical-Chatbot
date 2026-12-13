@@ -143,3 +143,319 @@ def test_guardrails_model_override(settings):
     assert _judge_llm(s).model_name == "judge-x"
     s = settings.model_copy(update={"gemini_api_key": "k", "gemini_model": "answer-y"})
     assert _judge_llm(s).model_name == "answer-y"
+
+
+# --- rails judge fallback ---------------------------------------------------------------
+
+
+def _fake_judge(reply: str | None):
+    """A chat model that answers `reply`, or raises like a 429 when reply is None."""
+    pytest.importorskip("langchain_core")
+    from langchain_core.language_models.chat_models import BaseChatModel
+    from langchain_core.messages import AIMessage
+    from langchain_core.outputs import ChatGeneration, ChatResult
+
+    class Judge(BaseChatModel):
+        @property
+        def _llm_type(self) -> str:
+            return "fake-judge"
+
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            if reply is None:
+                raise RuntimeError("429 quota exhausted")
+            return ChatResult(generations=[ChatGeneration(message=AIMessage(content=reply))])
+
+    return Judge()
+
+
+def _real_rails(monkeypatch, settings, *judges) -> NemoRails:
+    pytest.importorskip("nemoguardrails")
+    import app.guards.nemo as nemo
+
+    monkeypatch.setattr(nemo, "_judges", lambda s: list(judges))
+    return NemoRails(
+        settings.model_copy(update={"guardrails_config_dir": str(_GUARD_DIR), "env": "test"})
+    )
+
+
+from pathlib import Path  # noqa: E402
+
+_GUARD_DIR = Path(__file__).resolve().parents[1] / "guardrails"
+
+
+async def test_rate_limited_judge_retries_on_the_next_judge(monkeypatch, settings):
+    """The first judge hits its quota; the verdict comes from the fallback judge, not a fail-open."""
+    rails = _real_rails(monkeypatch, settings, _fake_judge(None), _fake_judge("Yes"))
+    verdict = await rails.check_input("anything")
+    assert verdict.blocked is True and verdict.error is None and verdict.rail == "self check input"
+
+
+async def test_warning_logged_when_every_judge_fails(monkeypatch, settings, caplog):
+    rails = _real_rails(monkeypatch, settings, _fake_judge(None), _fake_judge(None))
+    with caplog.at_level("WARNING", logger="askmedi.rails"):
+        verdict = await rails.check_output("secret question text", "secret answer text")
+    assert (
+        verdict.blocked is False and verdict.error == "LLMCallException"
+    )  # fail-open default kept
+    (record,) = [r for r in caplog.records if r.name == "askmedi.rails"]
+    assert record.levelname == "WARNING"
+    assert "output" in record.getMessage() and "caused by RuntimeError" in record.getMessage()
+    assert "secret" not in caplog.text
+
+
+FALLBACKS = {
+    "cloudflare_account_id": "acct",
+    "cloudflare_api_token": "cf-token",
+    "openrouter_api_key": "or-key",
+    "compat_base_url": "https://compat.example/v1",
+    "compat_api_key": "ck",
+    "compat_model": "answer-m",
+    "compat_guardrails_model": "judge-m",
+}
+
+
+def test_judge_chain_is_gemini_cloudflare_openrouter_compat(settings):
+    pytest.importorskip("langchain_openai")
+    from app.guards.nemo import _judge_llm, _judges
+
+    gem = settings.model_copy(update={"gemini_api_key": "g"})
+    assert _judge_llm(gem).model_name == gem.gemini_model  # a bare ChatOpenAI, as before
+
+    full = gem.model_copy(update={**FALLBACKS, "guardrails_model": "gem-judge"})
+    first, cf, orr, compat = _judges(full)
+    assert first.model_name == "gem-judge"
+    assert cf.model_name == full.cloudflare_guardrails_model
+    assert str(cf.openai_api_base) == "https://api.cloudflare.com/client/v4/accounts/acct/ai/v1"
+    assert orr.model_name == full.openrouter_guardrails_model
+    assert str(orr.openai_api_base) == "https://openrouter.ai/api/v1"
+    assert compat.model_name == "judge-m"
+    assert str(compat.openai_api_base) == "https://compat.example/v1"
+    judge = _judge_llm(full)
+    assert [j.model_name for j in judge.fallbacks] == [
+        full.cloudflare_guardrails_model,
+        full.openrouter_guardrails_model,
+        "judge-m",
+    ]
+
+
+def test_openrouter_judge_is_lightning_with_reasoning_off(settings):
+    pytest.importorskip("langchain_openai")
+    from app.guards.nemo import _judges
+
+    s = settings.model_copy(update={"gemini_api_key": "g", **FALLBACKS})
+    first, cf, orr, compat = _judges(s)
+    assert orr.model_name == "nvidia/nemotron-3.5-lightning:free"
+    assert orr.extra_body == {"reasoning": {"enabled": False}}
+    assert cf.extra_body is None and compat.extra_body is None
+    s = s.model_copy(update={"openrouter_guardrails_model": "other/judge:free"})
+    assert _judges(s)[2].model_name == "other/judge:free"
+
+
+def test_cloudflare_answers_with_gpt_oss_and_judges_with_llama(settings):
+    pytest.importorskip("langchain_openai")
+    from app.core.container import llm_chain
+    from app.guards.nemo import _judges
+
+    s = settings.model_copy(update={"gemini_api_key": "g", **FALLBACKS})
+    assert "@cf/openai/gpt-oss-120b" in [m.name for m in llm_chain(s)]
+    assert _judges(s)[1].model_name == "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    s = s.model_copy(update={"cloudflare_guardrails_model": "@cf/other/judge"})
+    assert _judges(s)[1].model_name == "@cf/other/judge"
+
+
+def test_partial_fallback_config_adds_no_judge(settings):
+    pytest.importorskip("langchain_openai")
+    from app.guards.nemo import _judges
+
+    s = settings.model_copy(
+        update={"gemini_api_key": "g", "cloudflare_api_token": "t", "compat_api_key": "ck"}
+    )
+    assert len(_judges(s)) == 1
+
+
+async def test_third_judge_answers_when_the_first_two_are_rate_limited(monkeypatch, settings):
+    rails = _real_rails(
+        monkeypatch, settings, _fake_judge(None), _fake_judge(None), _fake_judge("Yes")
+    )
+    verdict = await rails.check_input("anything")
+    assert verdict.blocked is True and verdict.error is None and verdict.rail == "self check input"
+
+
+@pytest.mark.parametrize(
+    "keys",
+    [
+        {"cloudflare_account_id": "a", "cloudflare_api_token": "t"},
+        {"openrouter_api_key": "k"},
+        {"compat_base_url": "https://c.example/v1", "compat_api_key": "ck", "compat_model": "m"},
+    ],
+)
+def test_any_one_fallback_can_back_the_rails(settings, keys):
+    pytest.importorskip("langchain_openai")
+    from app.core.config import Settings
+    from app.guards.nemo import _judge_llm
+
+    s = settings.model_copy(update={"guardrails_provider": "nemo", **keys})
+    Settings(**{**s.model_dump(), "_env_file": None})  # validation accepts a fallback alone
+    assert _judge_llm(s).model_name  # a bare judge, no gemini/openai needed
+
+
+# --- per-judge budget: a capped judge must not eat the whole rail timeout ---------------
+
+
+def test_judges_do_not_retry_and_share_the_rail_budget(settings):
+    pytest.importorskip("langchain_openai")
+    from app.guards.nemo import _judges
+
+    assert settings.guardrails_timeout_seconds == 12.0
+    s = settings.model_copy(update={"gemini_api_key": "g", **FALLBACKS})  # 4 judges
+    judges = _judges(s)
+    assert {j.max_retries for j in judges} == {0}
+    assert {j.request_timeout for j in judges} == {3.0}  # max(3, 12 / 4)
+    solo = _judges(settings.model_copy(update={"gemini_api_key": "g"}))
+    assert solo[0].request_timeout == 12.0
+
+
+def _mock_openai(monkeypatch, handler):
+    """Route every ChatOpenAI judge through an in-process transport (no network)."""
+    import httpx
+    import langchain_openai
+
+    real = langchain_openai.ChatOpenAI
+
+    class Mocked(real):
+        def __init__(self, **kw):
+            super().__init__(
+                http_async_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)), **kw
+            )
+
+    monkeypatch.setattr(langchain_openai, "ChatOpenAI", Mocked)
+
+
+def _completion(text: str):
+    import httpx
+
+    return httpx.Response(
+        200,
+        json={
+            "id": "x",
+            "object": "chat.completion",
+            "created": 0,
+            "model": "m",
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {"role": "assistant", "content": text},
+                }
+            ],
+        },
+    )
+
+
+async def test_a_429_with_retry_after_moves_on_at_once(monkeypatch, settings):
+    """Gemini says 429 + Retry-After: 30; the SDK must not sleep on it, Cloudflare answers."""
+    import httpx
+
+    pytest.importorskip("langchain_openai")
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        if request.url.host == "generativelanguage.googleapis.com":
+            return httpx.Response(429, headers={"retry-after": "30"}, json={"error": "quota"})
+        return _completion("Yes")
+
+    _mock_openai(monkeypatch, handler)
+    s = settings.model_copy(
+        update={
+            "gemini_api_key": "g",
+            "cloudflare_account_id": "a",
+            "cloudflare_api_token": "t",
+            "guardrails_config_dir": str(_GUARD_DIR),
+            "guardrails_timeout_seconds": 5.0,
+            "env": "test",
+        }
+    )
+    verdict = await NemoRails(s).check_input("anything")
+    assert verdict.error is None and verdict.blocked is True
+    assert calls == ["generativelanguage.googleapis.com", "api.cloudflare.com"]
+
+
+async def test_a_timed_out_judge_is_not_retried_and_the_next_one_answers(monkeypatch, settings):
+    """A judge that times out costs one attempt of its own share, then Cloudflare answers."""
+    import httpx
+
+    pytest.importorskip("langchain_openai")
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        if request.url.host == "generativelanguage.googleapis.com":
+            raise httpx.ReadTimeout("slow", request=request)
+        return _completion("Yes")
+
+    _mock_openai(monkeypatch, handler)
+    s = settings.model_copy(
+        update={
+            "gemini_api_key": "g",
+            "cloudflare_account_id": "a",
+            "cloudflare_api_token": "t",
+            "guardrails_config_dir": str(_GUARD_DIR),
+            "env": "test",
+        }
+    )
+    verdict = await NemoRails(s).check_input("anything")
+    assert verdict.error is None and verdict.blocked is True
+    assert calls == ["generativelanguage.googleapis.com", "api.cloudflare.com"]
+
+
+def test_ollama_adds_no_hosted_fallback_judge(settings):
+    pytest.importorskip("langchain_openai")
+    from app.guards.nemo import _judges
+
+    base = {"gemini_api_key": "g", **FALLBACKS}
+    assert len(_judges(settings.model_copy(update=base))) == 4
+    local = settings.model_copy(update={**base, "llm_provider": "ollama"})
+    (only,) = _judges(local)  # the keyed judge as on main, no cloudflare/openrouter/compat
+    assert str(only.openai_api_base).startswith("https://generativelanguage")
+    assert only.request_timeout == 12.0  # budget is shared among the judges actually used
+    only_fallbacks = settings.model_copy(update={**FALLBACKS, "llm_provider": "ollama"})
+    assert _judges(only_fallbacks) == []
+
+
+def test_ollama_with_only_fallback_keys_cannot_enable_nemo(settings):
+    from app.core.config import Settings
+
+    s = settings.model_copy(
+        update={"llm_provider": "ollama", "guardrails_provider": "nemo", **FALLBACKS}
+    )
+    with pytest.raises(ValueError, match="GUARDRAILS_PROVIDER=nemo"):
+        Settings(**{**s.model_dump(), "_env_file": None})
+
+
+async def test_each_failed_judge_is_logged_without_content(monkeypatch, settings, caplog):
+    import httpx
+
+    pytest.importorskip("langchain_openai")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "generativelanguage.googleapis.com":
+            return httpx.Response(429, json={"error": "quota"})
+        return _completion("No")
+
+    _mock_openai(monkeypatch, handler)
+    s = settings.model_copy(
+        update={
+            "gemini_api_key": "g",
+            "cloudflare_account_id": "a",
+            "cloudflare_api_token": "t",
+            "guardrails_config_dir": str(_GUARD_DIR),
+            "env": "test",
+        }
+    )
+    with caplog.at_level("WARNING", logger="askmedi.rails"):
+        verdict = await NemoRails(s).check_input("my secret symptom text")
+    assert verdict.blocked is False and verdict.error is None
+    (rec,) = [r for r in caplog.records if r.name == "askmedi.rails"]
+    assert s.gemini_model in rec.getMessage() and "RateLimitError" in rec.getMessage()
+    assert "secret" not in caplog.text
